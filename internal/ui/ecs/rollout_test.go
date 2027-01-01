@@ -55,9 +55,7 @@ func TestServiceDescribeWatchesInProgress(t *testing.T) {
 	m.SetSize(100, 30)
 
 	// In-progress -> watching, and a poll tick is scheduled.
-	var cmd interface{}
-	m, c := m.Update(serviceDescribeLoadedMsg{name: "api", svc: svcWithRollout(ecstypes.DeploymentRolloutStateInProgress, 1, 3)})
-	cmd = c
+	m, cmd := m.Update(serviceDescribeLoadedMsg{name: "api", svc: svcWithRollout(ecstypes.DeploymentRolloutStateInProgress, 1, 3)})
 	if !m.watching {
 		t.Fatal("should be watching an in-progress rollout")
 	}

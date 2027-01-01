@@ -131,6 +131,3 @@ func (m Model) View() string {
 	)
 	return box.Render(body)
 }
-
-func min(a, b int) int { if a < b { return a }; return b }
-func max(a, b int) int { if a > b { return a }; return b }

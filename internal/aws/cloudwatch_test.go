@@ -1,6 +1,7 @@
 package aws
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -106,7 +107,7 @@ func TestMapResultsLabelFallback(t *testing.T) {
 
 func TestGetMetricsEmptyQueries(t *testing.T) {
 	c := &MetricClient{}
-	got, err := c.GetMetrics(nil, nil)
+	got, err := c.GetMetrics(context.TODO(), nil)
 	if err != nil {
 		t.Fatalf("GetMetrics(nil): %v", err)
 	}

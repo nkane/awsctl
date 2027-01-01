@@ -9,12 +9,12 @@ import (
 // StatusBar renders the bottom status bar.
 // It shows profile, region, mode (read or UNSAFE), and the last error if any.
 type StatusBar struct {
-	Profile  string
-	Region   string
-	Unsafe   bool
-	LastErr  string
-	Width    int
-	Theme    StatusTheme
+	Profile string
+	Region  string
+	Unsafe  bool
+	LastErr string
+	Width   int
+	Theme   StatusTheme
 }
 
 // StatusTheme is the subset of theme styles the status bar needs.
