@@ -83,3 +83,5 @@ func TestEcsTabRendered(t *testing.T) {
 		t.Fatalf("ECS tab not rendered; view:\n%s", v)
 	}
 }
+
+func newTestLogger() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }

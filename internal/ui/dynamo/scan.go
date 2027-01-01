@@ -307,7 +307,8 @@ func (m ScanModel) View() string {
 	if m.loading {
 		loadHint = " · " + m.spinner.View() + " loading"
 	}
-	footer := faint(fmt.Sprintf("page %d · items %d · cursor %d · %s%s    j/k cursor · enter open · n next · r reset · P put · D delete · B batch · W partiql · esc back",
+	// Keys are listed in the app's hint footer (scanScreen.KeyHints).
+	footer := faint(fmt.Sprintf("page %d · items %d · cursor %d · %s%s",
 		m.page, m.totItems, m.cursor+1, more, loadHint))
 	return title + "\n" + body + "\n" + footer
 }
