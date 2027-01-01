@@ -4,7 +4,7 @@
 > scope, milestone status, and what's next. Doubles as the input plan for the
 > `build-with-agent-team` skill (see the Validation section).
 >
-> Last synced: 2026-06-30 — M6 complete: writes #32–#39/#57–#60 (PR #83) merged; M2 + #40 already in.
+> Last synced: 2027-01-01 — release workflow (#30, PR #86), lint gate (PR #85), layout overflow fix (PR #87), README rewrite. Next: tag v0.1.0.
 
 ## Vision
 
@@ -36,7 +36,12 @@ a per-mode navigation stack, breadcrumbs, and contextual key hints.
 `.github/workflows/ci.yml` — gates every PR:
 1. `test` — build / vet / test matrix (ubuntu + macos, Go 1.24). [#28]
 2. `integration` — LocalStack up → seed → `go test -tags=integration ./...`. [#31]
-3. `goreleaser` — snapshot build with version ldflags. [#29]
+3. `lint` — golangci-lint v2 (`.golangci.yml`, standard linters + gofmt/goimports).
+4. `goreleaser` — snapshot build with version ldflags. [#29]
+
+`.github/workflows/release.yml` — on `v*` tags: test, then goreleaser publishes
+archives + checksums to GitHub Releases and pushes `Casks/awsctl.rb` to
+`nkane/homebrew-tap` (needs the `HOMEBREW_TAP_GITHUB_TOKEN` secret). [#30]
 
 ## Milestone roadmap
 
@@ -62,8 +67,9 @@ Base list / detail / invoke / logs ship today. Open polish:
 - 🔲 Export results to CSV / NDJSON (#6)
 
 ### M5 — Release / quality (mostly done)
-- ✅ `--version` via ldflags (#24) · ✅ CI (#28) · ✅ release workflow (#29) · ✅ LocalStack integration CI (#31)
-- 🔲 `awsctl doctor` (#25), `--log-level` flag (#26), teatest snapshot tests (#27), release workflow follow-up (#30)
+- ✅ `--version` via ldflags (#24) · ✅ CI (#28) · ✅ goreleaser config (#29) · ✅ release workflow (#30) · ✅ LocalStack integration CI (#31) · ✅ lint gate
+- 🔲 first tagged release `v0.1.0` (needs `HOMEBREW_TAP_GITHUB_TOKEN`)
+- 🔲 `awsctl doctor` (#25), `--log-level` flag (#26), teatest snapshot tests (#27)
 
 ### M6 — Writes, `--unsafe` (complete)
 - ✅ Confirm modal + audit log writer (#40) — gate in place
@@ -72,7 +78,7 @@ Base list / detail / invoke / logs ship today. Open polish:
 - ✅ ECS: scale (#57), force deploy (#58), stop task (#59), update revision (#60)
 
 ### M7 — ECS (read surface complete)
-- ✅ client wrapper (#41⚠️), mode + tab (#42), cluster list (#43⚠️), cluster describe (#44)
+- ✅ client wrapper (#41), mode + tab (#42), cluster list (#43), cluster describe (#44)
 - ✅ service list (#45), describe (#46), events (#47)
 - ✅ task list (#48), describe (#49), container list (#50)
 - ✅ task-def list (#51), describe (#52), revision history + diff (#53)
@@ -93,10 +99,9 @@ provenance (`--version`) and integration CI are in place.
 
 ## Next up (recommended order)
 
-1. **#30 release workflow** finish → cut first tagged release (now that #24 lands).
-2. **#43 / #41 cleanup** — close the stale-open ECS tickets already delivered.
-3. **UI polish** (#21 persist profile/region, #23 pagination, #20 error modal).
-4. **M4 PartiQL / export** (#5 editor, #6 CSV/NDJSON) — self-contained.
+1. **Cut `v0.1.0`** — add the tap token secret, push the tag, verify the cask installs.
+2. **UI polish** (#21 persist profile/region, #23 pagination, #20 error modal).
+3. **M4 PartiQL / export** (#5 editor, #6 CSV/NDJSON) — self-contained.
 
 > M2 metrics (#64–#69, PR #80) and all of M6 (#40 + writes #32–#39/#57–#60, PRs #81/#83) merged.
 
