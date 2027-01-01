@@ -36,13 +36,12 @@ archives:
       - LICENSE
       - README.md
     wrap_in_directory: true
-    # Note: the `ac` alias is created post-install via brew/scoop hooks below.
 
 checksum:
   name_template: "checksums.txt"
 
 snapshot:
-  version_template: "{{ .Tag }}-next"
+  version_template: "{{ incpatch .Version }}-next"
 
 changelog:
   sort: asc
@@ -52,38 +51,44 @@ changelog:
       - "^test:"
       - "^chore:"
 
+# Homebrew cask in nkane/homebrew-tap (Casks/awsctl.rb). The binary is not
+# Apple-notarized, so the post-install step clears the quarantine xattr or
+# Gatekeeper blocks the first launch. The `ac` alias is not installed by the
+# cask; run scripts/install-alias.sh after installing.
 homebrew_casks:
   - name: awsctl
+    binaries: [awsctl]
     repository:
       owner: nkane
       name: homebrew-tap
+      branch: main
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    directory: Casks
     homepage: "https://github.com/nkane/awsctl"
-    description: "TUI for managing AWS Lambda + DynamoDB"
+    description: "Terminal UI for AWS Lambda, DynamoDB and ECS"
     license: "MIT"
-    binaries:
-      - awsctl
+    commit_author:
+      name: goreleaserbot
+      email: bot@goreleaser.com
+    commit_msg_template: "brew: bump {{ .ProjectName }} to {{ .Tag }}"
     hooks:
       post:
-        install: |
-          # Symlink `ac` -> awsctl in the same Cellar bin dir.
-          require "fileutils"
-          target = "#{HOMEBREW_PREFIX}/bin/awsctl"
-          link   = "#{HOMEBREW_PREFIX}/bin/ac"
-          File.symlink(target, link) unless File.exist?(link)
-
-scoops:
-  - repository:
-      owner: nkane
-      name: scoop-bucket
-    homepage: "https://github.com/nkane/awsctl"
-    description: "TUI for managing AWS Lambda + DynamoDB"
-    license: MIT
-    post_install:
-      - 'New-Item -ItemType SymbolicLink -Path "$dir\ac.exe" -Target "$dir\awsctl.exe" -Force | Out-Null'
+        install_steps: |
+          if OS.mac?
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/awsctl"]
+          end
 
 release:
   github:
     owner: nkane
     name: awsctl
-  draft: true
+  draft: false
   prerelease: auto
+  mode: replace
+  footer: |
+    **Install via Homebrew**
+    ```
+    brew install --cask nkane/tap/awsctl
+    ```
+
+    **Or** `go install github.com/nkane/awsctl/cmd/awsctl@{{ .Tag }}`, or download a binary below and put it on your `$PATH`.

@@ -122,3 +122,5 @@ jobs:
         with:
           version: '~> v2'
           args: release --snapshot --clean
+        env:
+          HOMEBREW_TAP_GITHUB_TOKEN: snapshot-unused
