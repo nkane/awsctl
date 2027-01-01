@@ -550,15 +550,27 @@ func (a App) View() string {
 	if a.confirm.Active() {
 		body = a.confirm.View(w, h)
 	}
-	mid := lipgloss.NewStyle().Width(w).Height(h).Render(body)
-	return header + "\n" + mid + "\n" + a.hintView() + "\n" + a.statusView()
+	// Clip rather than wrap: a screen that renders more lines than h, or lines
+	// wider than w, must not push the header off the top of the terminal.
+	body = lipgloss.NewStyle().MaxWidth(w).MaxHeight(h).Render(body)
+	mid := lipgloss.NewStyle().Height(h).Render(body)
+	line := lipgloss.NewStyle().MaxWidth(a.width)
+	return line.Render(header) + "\n" + mid + "\n" + line.Render(a.hintView()) + "\n" + a.statusView()
 }
 
 // hintView renders the one-line short-help footer: the top screen's keys plus
 // the always-available globals.
 func (a App) hintView() string {
 	hints := append([]key.Binding{}, a.active().Top().KeyHints()...)
-	hints = append(hints, a.keys.Help, a.keys.Back, a.keys.Quit)
+	seen := make(map[string]bool, len(hints))
+	for _, h := range hints {
+		seen[h.Help().Key] = true
+	}
+	for _, g := range []key.Binding{a.keys.Help, a.keys.Back, a.keys.Quit} {
+		if !seen[g.Help().Key] {
+			hints = append(hints, g)
+		}
+	}
 	return a.help.ShortHelpView(hints)
 }
 

@@ -89,7 +89,7 @@ func NewInvoke(client *awsx.LambdaClient, name string) InvokeModel {
 // SetSize splits available height: 60% editor, 40% response.
 func (m *InvokeModel) SetSize(w, h int) {
 	m.width, m.height = w, h
-	// 1 line title, 1 line divider, 1 line help footer.
+	// 1 line title + 2 section labels; keys live in the app's hint footer.
 	body := h - 3
 	if body < 6 {
 		body = 6
@@ -184,15 +184,13 @@ func (m InvokeModel) View() string {
 		respBody = faint("press ctrl+r to invoke")
 	}
 
-	footer := faint("ctrl+r run · tab switch focus · esc back")
-
+	// Keys are listed in the app's hint footer (invokeScreen.KeyHints).
 	return strings.Join([]string{
 		title,
 		labelSty.Render(editorLabel),
 		m.editor.View(),
 		labelSty.Render(respLabel),
 		respBody,
-		footer,
 	}, "\n")
 }
 

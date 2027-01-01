@@ -122,7 +122,7 @@ func (s *scanScreen) SetSize(w, h int) { s.m.SetSize(w, h) }
 func (s *scanScreen) Title() string    { return "scan" }
 func (s *scanScreen) KeyHints() []key.Binding {
 	return []key.Binding{
-		core.Hint("enter", "item"), core.Hint("n", "next page"),
+		core.Hint("enter", "item"), core.Hint("n", "next page"), core.Hint("r", "reset"),
 		core.Hint("P", "put"), core.Hint("D", "delete"),
 		core.Hint("B", "batch"), core.Hint("W", "partiql"),
 	}
