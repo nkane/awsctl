@@ -90,10 +90,10 @@ func TestRevisionDiffGesture(t *testing.T) {
 	}
 
 	// Re-mark 7, move to 6, then 'd' opens the diff overlay (loading).
-	m, _ = m.Update(dKey())                          // mark 7
-	m.list.CursorDown()                              // highlight 6
+	m, _ = m.Update(dKey()) // mark 7
+	m.list.CursorDown()     // highlight 6
 	var cmd tea.Cmd
-	m, cmd = m.Update(dKey())                        // diff 7 -> 6
+	m, cmd = m.Update(dKey()) // diff 7 -> 6
 	if !m.Diffing() {
 		t.Fatal("'d' on a different revision should open the diff overlay")
 	}

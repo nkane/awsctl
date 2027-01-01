@@ -50,7 +50,7 @@ func resolveBuildInfo(info *debug.BuildInfo, ver, commit, date string) (v, c, d,
 			}
 		case "vcs.modified":
 			if s.Value == "true" {
-				c = strings.TrimSpace(c+" (dirty)")
+				c = strings.TrimSpace(c + " (dirty)")
 			}
 		}
 	}

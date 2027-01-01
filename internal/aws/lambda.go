@@ -158,10 +158,7 @@ func isNotFound(err error) bool {
 		return false
 	}
 	var nf *types.ResourceNotFoundException
-	if errorsAs(err, &nf) {
-		return true
-	}
-	return false
+	return errorsAs(err, &nf)
 }
 
 // InvokeResult is the decoded outcome of a synchronous invocation.

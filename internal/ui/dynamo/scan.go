@@ -361,24 +361,6 @@ func oneLineAV(v ddbtypes.AttributeValue) string {
 	return "?"
 }
 
-// formatItem renders one item as indented JSON-ish text. Kept for legacy uses.
-func formatItem(item map[string]ddbtypes.AttributeValue) string {
-	plain := make(map[string]interface{}, len(item))
-	keys := make([]string, 0, len(item))
-	for k := range item {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		plain[k] = simplify(item[k])
-	}
-	out, err := json.MarshalIndent(plain, "  ", "  ")
-	if err != nil {
-		return "  " + faint("(unrenderable item)")
-	}
-	return "  " + string(out)
-}
-
 // simplify reduces an AttributeValue to a Go value for JSON rendering.
 func simplify(v ddbtypes.AttributeValue) interface{} {
 	switch x := v.(type) {

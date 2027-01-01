@@ -83,7 +83,7 @@ func TestConfirmRightThenEnterConfirms(t *testing.T) {
 	if !c.Active() {
 		t.Fatal("confirm should still be active after cursor move")
 	}
-	c, res = c.Update(mkKey("enter"))
+	_, res = c.Update(mkKey("enter"))
 	if res != ConfirmYes {
 		t.Fatalf("right-then-enter: want ConfirmYes, got %v", res)
 	}
@@ -92,7 +92,7 @@ func TestConfirmRightThenEnterConfirms(t *testing.T) {
 func TestConfirmTabTogglesCursor(t *testing.T) {
 	c := NewConfirm(ConfirmTheme{}).Show("t", "b")
 	c, _ = c.Update(mkKey("tab")) // -> Confirm
-	c, res := c.Update(mkKey("enter"))
+	_, res := c.Update(mkKey("enter"))
 	if res != ConfirmYes {
 		t.Fatalf("tab-then-enter: want ConfirmYes, got %v", res)
 	}

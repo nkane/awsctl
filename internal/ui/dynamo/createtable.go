@@ -66,11 +66,6 @@ func newCreateTableScreen(client *awsx.DynamoClient) *createTableScreen {
 
 func (s *createTableScreen) Init() tea.Cmd { return textinput.Blink }
 
-// inputFocused reports whether a text field (not a selector/button) owns input.
-func (s *createTableScreen) inputFocused() bool {
-	return s.focus == 0 || s.focus == 1 || s.focus == 3
-}
-
 func (s *createTableScreen) Update(msg tea.Msg) (core.Screen, tea.Cmd) {
 	switch msg := msg.(type) {
 	case writeDoneMsg:

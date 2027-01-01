@@ -241,12 +241,12 @@ func (m TaskDefRevisionsModel) handleDiffKey() (TaskDefRevisionsModel, tea.Cmd) 
 	if cur == "" {
 		return m, nil
 	}
-	switch {
-	case m.baseRev == "":
+	switch m.baseRev {
+	case "":
 		m.baseRev = cur
 		m.updateTitle()
 		return m, nil
-	case m.baseRev == cur:
+	case cur:
 		m.baseRev = ""
 		m.updateTitle()
 		return m, nil
