@@ -70,9 +70,41 @@ type LogsModel struct {
 	width, height  int
 	filteringInput bool   // true when '/' input has focus
 	pattern        string // applied server-side filter pattern
+	windowIdx      int    // index into logWindows (#18)
 }
 
-// NewLogs constructs the tail screen for one function. Default 5-minute window.
+// logWindows are the lookback choices cycled with t; the first is the default.
+var logWindows = []struct {
+	label string
+	d     time.Duration
+}{
+	{"5m", 5 * time.Minute},
+	{"15m", 15 * time.Minute},
+	{"1h", time.Hour},
+	{"6h", 6 * time.Hour},
+	{"24h", 24 * time.Hour},
+}
+
+// Window returns the current lookback label (e.g. "15m").
+func (m LogsModel) Window() string { return logWindows[m.windowIdx].label }
+
+// windowStart is the millisecond cursor that makes the next fetch cover the
+// current lookback window.
+func (m LogsModel) windowStart() int64 {
+	return time.Now().Add(-logWindows[m.windowIdx].d).UnixMilli() - 1
+}
+
+// restart clears the buffer and refetches from the start of the window.
+func (m *LogsModel) restart() tea.Cmd {
+	m.lastSeen = m.windowStart()
+	m.events = nil
+	m.vp.SetContent("")
+	m.loading = true
+	return tea.Batch(m.spinner.Tick, m.fetch())
+}
+
+// NewLogs constructs the tail screen for one function. Default 5-minute
+// window; t cycles longer lookbacks.
 func NewLogs(client *awsx.LogsClient, fnName string) LogsModel {
 	return newLogsModel(client, fnName, awsx.LambdaLogGroup(fnName), "")
 }
@@ -101,8 +133,7 @@ func newLogsModel(client *awsx.LogsClient, label, logGroup, streamPrefix string)
 		spinner:      sp,
 		filter:       ti,
 		follow:       true,
-		// 5 min window
-		lastSeen: time.Now().Add(-5*time.Minute).UnixMilli() - 1,
+		lastSeen:     time.Now().Add(-logWindows[0].d).UnixMilli() - 1,
 	}
 }
 
@@ -180,12 +211,8 @@ func (m LogsModel) Update(msg tea.Msg) (LogsModel, tea.Cmd) {
 				m.pattern = strings.TrimSpace(m.filter.Value())
 				m.filteringInput = false
 				m.filter.Blur()
-				// Reset window so the new filter applies to the same 5-min lookback.
-				m.lastSeen = time.Now().Add(-5*time.Minute).UnixMilli() - 1
-				m.events = nil
-				m.vp.SetContent("")
-				m.loading = true
-				return m, tea.Batch(m.spinner.Tick, m.fetch())
+				// Refetch the whole lookback window with the new filter.
+				return m, m.restart()
 			case "esc":
 				m.filteringInput = false
 				m.filter.Blur()
@@ -199,6 +226,9 @@ func (m LogsModel) Update(msg tea.Msg) (LogsModel, tea.Cmd) {
 		case "f":
 			m.follow = !m.follow
 			return m, nil
+		case "t":
+			m.windowIdx = (m.windowIdx + 1) % len(logWindows)
+			return m, m.restart()
 		case "g":
 			m.vp.GotoTop()
 			return m, nil
@@ -294,14 +324,14 @@ func (m LogsModel) View() string {
 		loadingBit = "  " + m.spinner.View()
 	}
 	header := titleSty.Render("logs: "+m.label) + "  " +
-		followBadge + statusSty.Render("  group="+m.logGroup) + patternBit + loadingBit
+		followBadge + statusSty.Render("  last "+m.Window()+"  group="+m.logGroup) + patternBit + loadingBit
 
 	body := m.vp.View()
 	if m.err != "" {
 		body = errLine(m.err, m.width) + "\n\n" + body
 	}
 
-	footer := faint("f follow · g/G top/bottom · r refresh · c clear · / filter · esc back")
+	footer := faint("f follow · t window · g/G top/bottom · r refresh · c clear · / filter · esc back")
 	if m.filteringInput {
 		footer = "filter: " + m.filter.View() + "  " + faint("(enter apply · esc cancel)")
 	}

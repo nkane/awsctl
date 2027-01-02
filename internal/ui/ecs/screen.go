@@ -316,7 +316,7 @@ func (s *containerLogsScreen) View() string     { return s.m.View() }
 func (s *containerLogsScreen) SetSize(w, h int) { s.m.SetSize(w, h) }
 func (s *containerLogsScreen) Title() string    { return "logs" }
 func (s *containerLogsScreen) KeyHints() []key.Binding {
-	return []key.Binding{core.Hint("f", "follow"), core.Hint("/", "filter"), core.Hint("c", "clear")}
+	return []key.Binding{core.Hint("f", "follow"), core.Hint("t", "window"), core.Hint("/", "filter"), core.Hint("c", "clear")}
 }
 func (s *containerLogsScreen) CapturesInput() bool { return true }                // tailing view owns keys
 func (s *containerLogsScreen) WantsEsc() bool      { return s.m.FilterFocused() } // esc clears filter, else pops
