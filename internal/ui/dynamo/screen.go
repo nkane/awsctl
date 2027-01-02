@@ -19,6 +19,7 @@ type RootList interface {
 	Refresh() tea.Cmd
 	IsFiltering() bool
 	OpenDescribe(*awsx.Config) core.Screen
+	OpenPartiQL(*awsx.Config) core.Screen
 }
 
 // Describer is a table-describe screen that can drill into scan / query.
@@ -26,6 +27,14 @@ type Describer interface {
 	core.Screen
 	OpenScan(*awsx.Config) core.Screen
 	OpenQuery(*awsx.Config) core.Screen
+	OpenPartiQL(*awsx.Config) core.Screen
+}
+
+// PartiQLer is the PartiQL read editor; enter on a result opens it.
+type PartiQLer interface {
+	core.Screen
+	Editing() bool
+	OpenRow() core.Screen
 }
 
 // Scanner is a scan-results screen that can open the selected item.
@@ -60,6 +69,7 @@ func (s *listScreen) Title() string    { return "tables" }
 func (s *listScreen) KeyHints() []key.Binding {
 	return []key.Binding{
 		core.Hint("enter", "describe"),
+		core.Hint("S", "partiql"),
 		core.Hint("C", "create table"),
 		core.Hint("X", "drop table"),
 	}
@@ -69,6 +79,10 @@ func (s *listScreen) Refresh() tea.Cmd               { return s.m.Refresh() }
 func (s *listScreen) IsFiltering() bool              { return s.m.IsFiltering() }
 func (s *listScreen) CapturesInput() bool            { return s.m.IsFiltering() }
 func (s *listScreen) WantsEsc() bool                 { return s.m.IsFiltering() }
+
+func (s *listScreen) OpenPartiQL(cfg *awsx.Config) core.Screen {
+	return NewPartiQLScreen(cfg, s.m.Selected())
+}
 
 func (s *listScreen) OpenDescribe(cfg *awsx.Config) core.Screen {
 	if name := s.m.Selected(); name != "" && cfg != nil {
@@ -91,7 +105,7 @@ func (s *describeScreen) View() string     { return s.m.View() }
 func (s *describeScreen) SetSize(w, h int) { s.m.SetSize(w, h) }
 func (s *describeScreen) Title() string    { return "describe" }
 func (s *describeScreen) KeyHints() []key.Binding {
-	return []key.Binding{core.Hint("s", "scan"), core.Hint("Q", "query"), core.Hint("X", "drop table")}
+	return []key.Binding{core.Hint("s", "scan"), core.Hint("Q", "query"), core.Hint("S", "partiql"), core.Hint("X", "drop table")}
 }
 
 func (s *describeScreen) OpenScan(cfg *awsx.Config) core.Screen {
@@ -100,6 +114,10 @@ func (s *describeScreen) OpenScan(cfg *awsx.Config) core.Screen {
 	}
 	return nil
 }
+func (s *describeScreen) OpenPartiQL(cfg *awsx.Config) core.Screen {
+	return NewPartiQLScreen(cfg, s.m.Name())
+}
+
 func (s *describeScreen) OpenQuery(cfg *awsx.Config) core.Screen {
 	if s.m.Name() != "" && cfg != nil {
 		return &queryScreen{m: NewQuery(awsx.NewDynamoClient(cfg), s.m.Name())}

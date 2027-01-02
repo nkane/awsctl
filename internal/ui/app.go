@@ -480,8 +480,11 @@ func (a App) drill(top core.Screen, msg tea.KeyMsg) (tea.Cmd, bool) {
 		if t.IsFiltering() {
 			return nil, false
 		}
-		if msg.String() == "enter" {
+		switch msg.String() {
+		case "enter":
 			return a.push(t.OpenDescribe(a.cfg)), true
+		case "S":
+			return a.push(t.OpenPartiQL(a.cfg)), true
 		}
 	case dynamoui.Describer:
 		switch msg.String() {
@@ -489,6 +492,12 @@ func (a App) drill(top core.Screen, msg tea.KeyMsg) (tea.Cmd, bool) {
 			return a.push(t.OpenScan(a.cfg)), true
 		case "Q":
 			return a.push(t.OpenQuery(a.cfg)), true
+		case "S":
+			return a.push(t.OpenPartiQL(a.cfg)), true
+		}
+	case dynamoui.PartiQLer:
+		if msg.String() == "enter" && !t.Editing() {
+			return a.push(t.OpenRow()), true
 		}
 	case dynamoui.Scanner:
 		if msg.String() == "enter" {

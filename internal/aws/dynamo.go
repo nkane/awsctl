@@ -3,6 +3,7 @@ package aws
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	ddbtypes "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
@@ -146,6 +147,124 @@ func (c *DynamoClient) PartiQL(ctx context.Context, statement string) ([]map[str
 		return nil, fmt.Errorf("dynamodb: partiql: %w", err)
 	}
 	return resp.Items, nil
+}
+
+// PartiQLPage is one page of ExecuteStatement results.
+type PartiQLPage struct {
+	Items     []map[string]ddbtypes.AttributeValue
+	NextToken string
+}
+
+// PartiQLSelect runs one page of a PartiQL statement. Pass the previous
+// page's NextToken to continue; limit <= 0 leaves paging to the service. The
+// caller is responsible for only sending read statements (see
+// IsReadOnlyPartiQL).
+func (c *DynamoClient) PartiQLSelect(ctx context.Context, statement, nextToken string, limit int32) (*PartiQLPage, error) {
+	in := &dynamodb.ExecuteStatementInput{Statement: &statement}
+	if nextToken != "" {
+		in.NextToken = &nextToken
+	}
+	if limit > 0 {
+		in.Limit = &limit
+	}
+	resp, err := c.api.ExecuteStatement(ctx, in)
+	if err != nil {
+		return nil, fmt.Errorf("dynamodb: partiql: %w", err)
+	}
+	page := &PartiQLPage{Items: resp.Items}
+	if resp.NextToken != nil {
+		page.NextToken = *resp.NextToken
+	}
+	return page, nil
+}
+
+// IsReadOnlyPartiQL reports whether statement is a single SELECT. Leading
+// whitespace, "--" line comments and "/* */" block comments are skipped, and
+// a trailing semicolon is allowed; anything after it is rejected so a SELECT
+// can't smuggle a second statement.
+func IsReadOnlyPartiQL(statement string) bool {
+	s := statement
+	for {
+		s = strings.TrimLeft(s, " \t\r\n")
+		switch {
+		case strings.HasPrefix(s, "--"):
+			if i := strings.IndexByte(s, '\n'); i >= 0 {
+				s = s[i+1:]
+			} else {
+				s = ""
+			}
+			continue
+		case strings.HasPrefix(s, "/*"):
+			i := strings.Index(s, "*/")
+			if i < 0 {
+				return false
+			}
+			s = s[i+2:]
+			continue
+		}
+		break
+	}
+	if len(s) < 6 || !strings.EqualFold(s[:6], "select") {
+		return false
+	}
+	if len(s) > 6 && !isSpaceOrPunct(s[6]) {
+		return false // e.g. "selectx"
+	}
+	// Walk the rest outside string literals ('...') and quoted identifiers
+	// ("..."): no second statement after ';', and no write keyword as a bare
+	// word (a newline-separated "SELECT ...\nDELETE ..." must not slip by).
+	var word strings.Builder
+	flush := func() bool {
+		w := strings.ToLower(word.String())
+		word.Reset()
+		return !partiqlWriteWords[w]
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c == '\'' || c == '"':
+			if !flush() {
+				return false
+			}
+			j := i + 1
+			for ; j < len(s); j++ {
+				if s[j] == c {
+					if j+1 < len(s) && s[j+1] == c { // doubled quote = escape
+						j++
+						continue
+					}
+					break
+				}
+			}
+			if j >= len(s) {
+				return false // unterminated literal
+			}
+			i = j
+		case c == ';':
+			if !flush() || strings.TrimSpace(s[i+1:]) != "" {
+				return false
+			}
+			return true
+		case c == '_' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9':
+			word.WriteByte(c)
+		default:
+			if !flush() {
+				return false
+			}
+		}
+	}
+	return flush()
+}
+
+// partiqlWriteWords are statement keywords that mutate data; none may appear
+// unquoted in a read-only statement.
+var partiqlWriteWords = map[string]bool{
+	"insert": true, "update": true, "delete": true, "upsert": true,
+	"replace": true, "remove": true, "exists": true,
+}
+
+func isSpaceOrPunct(b byte) bool {
+	return b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == '*' || b == '"'
 }
 
 // PutItem is exposed only for tests/seeding; the UI never calls it in v1
