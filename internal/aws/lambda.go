@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
 	"github.com/aws/aws-sdk-go-v2/service/lambda/types"
@@ -34,6 +35,9 @@ type FunctionSummary struct {
 	Handler     string
 	Description string
 	LastUpdated string
+	// State is the function lifecycle state (Active, Pending, Inactive,
+	// Failed). ListFunctions usually leaves it empty; FunctionStates fills it.
+	State string
 }
 
 // ListFunctions returns all Lambda functions in the configured region.
@@ -51,6 +55,54 @@ func (c *LambdaClient) ListFunctions(ctx context.Context) ([]FunctionSummary, er
 		}
 	}
 	return out, nil
+}
+
+// stateFetchConcurrency bounds parallel GetFunctionConfiguration calls made
+// by FunctionStates, keeping well under Lambda's control-plane rate limits.
+const stateFetchConcurrency = 8
+
+// FunctionStates returns the lifecycle state of each named function.
+// ListFunctions omits State, so this issues one GetFunctionConfiguration per
+// function with bounded concurrency. Functions whose lookup fails are left
+// out of the map; the error for the first failure is returned alongside the
+// partial result so callers can still show what succeeded.
+func (c *LambdaClient) FunctionStates(ctx context.Context, names []string) (map[string]string, error) {
+	var (
+		mu       sync.Mutex
+		wg       sync.WaitGroup
+		firstErr error
+		out      = make(map[string]string, len(names))
+		sem      = make(chan struct{}, stateFetchConcurrency)
+	)
+	for _, name := range names {
+		wg.Add(1)
+		go func(name string) {
+			defer wg.Done()
+			select {
+			case sem <- struct{}{}:
+			case <-ctx.Done():
+				mu.Lock()
+				if firstErr == nil {
+					firstErr = ctx.Err()
+				}
+				mu.Unlock()
+				return
+			}
+			defer func() { <-sem }()
+			resp, err := c.api.GetFunctionConfiguration(ctx, &lambda.GetFunctionConfigurationInput{FunctionName: &name})
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				if firstErr == nil {
+					firstErr = fmt.Errorf("lambda: get state %q: %w", name, err)
+				}
+				return
+			}
+			out[name] = string(resp.State)
+		}(name)
+	}
+	wg.Wait()
+	return out, firstErr
 }
 
 // GetFunction returns the full configuration plus environment for one fn.
@@ -302,6 +354,7 @@ func summarize(fn types.FunctionConfiguration) FunctionSummary {
 	if fn.Description != nil {
 		s.Description = *fn.Description
 	}
+	s.State = string(fn.State)
 	if fn.LastModified != nil {
 		s.LastUpdated = *fn.LastModified
 	}

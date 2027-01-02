@@ -4,6 +4,8 @@ package lambda
 import (
 	"context"
 	"fmt"
+	"io"
+	"time"
 
 	"github.com/charmbracelet/bubbles/list"
 	"github.com/charmbracelet/bubbles/spinner"
@@ -15,7 +17,13 @@ import (
 )
 
 // fnItem adapts a FunctionSummary to bubbles/list.Item.
-type fnItem struct{ s awsx.FunctionSummary }
+type fnItem struct {
+	s awsx.FunctionSummary
+	// restStyle, when set, colours the text after the state badge. The badge
+	// ends in an SGR reset that would otherwise strip the delegate's own
+	// description colour from the rest of the line (see stateDelegate).
+	restStyle *lipgloss.Style
+}
 
 func (i fnItem) FilterValue() string { return i.s.Name }
 func (i fnItem) Title() string       { return i.s.Name }
@@ -24,7 +32,76 @@ func (i fnItem) Description() string {
 	if rt == "" {
 		rt = "-"
 	}
-	return fmt.Sprintf("%s · %dMB · %ds · %s", rt, i.s.Memory, i.s.Timeout, i.s.Handler)
+	desc := fmt.Sprintf("%s · %dMB · %ds · %s", rt, i.s.Memory, i.s.Timeout, i.s.Handler)
+	b := stateBadge(i.s.State)
+	if b == "" {
+		return desc
+	}
+	if i.restStyle != nil {
+		desc = i.restStyle.Render(desc)
+	}
+	return b + " " + desc
+}
+
+// stateDelegate wraps the default delegate so the text after a coloured
+// state badge keeps the normal / selected / dimmed description colour.
+type stateDelegate struct{ list.DefaultDelegate }
+
+func (d stateDelegate) Render(w io.Writer, m list.Model, index int, item list.Item) {
+	fi, ok := item.(fnItem)
+	if !ok || fi.s.State == "" {
+		d.DefaultDelegate.Render(w, m, index, item)
+		return
+	}
+	src := d.Styles.NormalDesc
+	switch {
+	case m.FilterState() == list.Filtering && m.FilterValue() == "":
+		src = d.Styles.DimmedDesc
+	case index == m.Index() && m.FilterState() != list.Filtering:
+		src = d.Styles.SelectedDesc
+	}
+	rest := lipgloss.NewStyle().Foreground(src.GetForeground())
+	fi.restStyle = &rest
+	d.DefaultDelegate.Render(w, m, index, fi)
+}
+
+// stateBadge renders a colour-coded lifecycle state, or "" while unknown.
+func stateBadge(state string) string {
+	if state == "" {
+		return ""
+	}
+	st, ok := stateStyles[state]
+	if !ok {
+		st = faintSty
+	}
+	return st.Render(state)
+}
+
+var stateStyles = map[string]lipgloss.Style{
+	"Active":   lipgloss.NewStyle().Foreground(lipgloss.Color("42")),
+	"Pending":  lipgloss.NewStyle().Foreground(lipgloss.Color("214")),
+	"Failed":   lipgloss.NewStyle().Foreground(lipgloss.Color("203")).Bold(true),
+	"Inactive": lipgloss.NewStyle().Foreground(lipgloss.Color("244")),
+}
+
+// statesMsg carries lifecycle states fetched after the list loads (#16).
+// err is the first per-function failure; states holds every success.
+type statesMsg struct {
+	states map[string]string
+	err    error
+}
+
+// statesCmd fetches State for the named functions in the background.
+func statesCmd(client *awsx.LambdaClient, names []string) tea.Cmd {
+	if client == nil || len(names) == 0 {
+		return nil
+	}
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		states, err := client.FunctionStates(ctx, names)
+		return statesMsg{states: states, err: err}
+	}
 }
 
 // loadedMsg carries fetched function summaries, or an error.
@@ -61,7 +138,7 @@ type ListModel struct {
 // NewList constructs an empty list model. Call SetClient + Refresh once an
 // AWS config has been resolved by the root app.
 func NewList() ListModel {
-	d := list.NewDefaultDelegate()
+	d := stateDelegate{list.NewDefaultDelegate()}
 	l := list.New(nil, d, 0, 0)
 	l.Title = "Lambda Functions"
 	l.SetShowStatusBar(true)
@@ -119,11 +196,21 @@ func (m ListModel) Update(msg tea.Msg) (ListModel, tea.Cmd) {
 			return m, nil
 		}
 		items := make([]list.Item, 0, len(msg.fns))
+		var unknown []string
 		for _, fn := range msg.fns {
 			items = append(items, fnItem{s: fn})
+			if fn.State == "" {
+				unknown = append(unknown, fn.Name)
+			}
 		}
 		cmd := m.list.SetItems(items)
-		return m, cmd
+		return m, tea.Batch(cmd, statesCmd(m.client, unknown))
+
+	case statesMsg:
+		// Badges are best-effort: apply whatever came back and leave the rest
+		// blank. A partial failure (throttling, a deleted function) is not worth
+		// replacing the whole list with an error screen.
+		return m, m.applyStates(msg.states)
 
 	case deleteDoneMsg:
 		// A gated delete completed (#35). Refresh the list on success so the
@@ -162,6 +249,25 @@ func (m ListModel) Update(msg tea.Msg) (ListModel, tea.Cmd) {
 	var cmd tea.Cmd
 	m.list, cmd = m.list.Update(msg)
 	return m, cmd
+}
+
+// applyStates merges fetched states into the current items by function name.
+func (m *ListModel) applyStates(states map[string]string) tea.Cmd {
+	if len(states) == 0 {
+		return nil
+	}
+	var cmds []tea.Cmd
+	for idx, it := range m.list.Items() {
+		fi, ok := it.(fnItem)
+		if !ok {
+			continue
+		}
+		if st, ok := states[fi.s.Name]; ok && st != fi.s.State {
+			fi.s.State = st
+			cmds = append(cmds, m.list.SetItem(idx, fi))
+		}
+	}
+	return tea.Batch(cmds...)
 }
 
 // View renders the list (or a status line while loading / on error).

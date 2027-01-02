@@ -149,3 +149,30 @@ func TestLambdaDeleteFunction(t *testing.T) {
 		t.Logf("delete confirmed via error (non-NotFound type): %v", err)
 	}
 }
+
+func TestLambdaFunctionStates(t *testing.T) {
+	requireLocalStack(t)
+	cfg := newTestConfig(t)
+	lc := NewLambdaClient(cfg)
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+
+	name := uniqueName("awsctl-state")
+	createPythonNoop(t, ctx, cfg, name)
+	t.Cleanup(func() { deleteFunction(t, cfg, name) })
+	if err := waitFunctionActive(ctx, cfg, name); err != nil {
+		t.Skipf("function not Active: %v", err)
+	}
+
+	missing := uniqueName("awsctl-missing")
+	got, err := lc.FunctionStates(ctx, []string{name, missing})
+	if err == nil {
+		t.Fatalf("expected an error for missing function %q", missing)
+	}
+	if got[name] != "Active" {
+		t.Fatalf("state of %q = %q, want Active (all: %v)", name, got[name], got)
+	}
+	if _, ok := got[missing]; ok {
+		t.Fatalf("missing function should be absent from result: %v", got)
+	}
+}
