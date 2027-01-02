@@ -12,6 +12,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	awsx "github.com/nkane/awsctl/internal/aws"
+	"github.com/nkane/awsctl/internal/state"
 	"github.com/nkane/awsctl/internal/ui/components"
 	"github.com/nkane/awsctl/internal/ui/core"
 	dynamoui "github.com/nkane/awsctl/internal/ui/dynamo"
@@ -36,6 +37,9 @@ type Options struct {
 	Region  string
 	Unsafe  bool
 	Logger  *slog.Logger
+	// StatePath is where the last successfully loaded profile/region is
+	// remembered for the next launch. Empty disables persistence.
+	StatePath string
 }
 
 // App is the root Bubble Tea model. Each non-profile mode owns a navigation
@@ -88,6 +92,21 @@ func loadAWSConfigCmd(profile, region string) tea.Cmd {
 	return func() tea.Msg {
 		cfg, err := awsx.Load(context.Background(), profile, region)
 		return awsConfigLoadedMsg{cfg: cfg, err: err}
+	}
+}
+
+// saveStateCmd remembers profile/region for the next launch (#21). It runs
+// off the update loop and only logs failures: losing the preference is not
+// worth interrupting the user.
+func saveStateCmd(path, profile, region string, logger *slog.Logger) tea.Cmd {
+	if path == "" {
+		return nil
+	}
+	return func() tea.Msg {
+		if err := state.Save(path, state.State{Profile: profile, Region: region}); err != nil {
+			logger.Warn("save state failed", "err", err)
+		}
+		return nil
 	}
 }
 
@@ -254,7 +273,8 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.lroot.SetClient(awsx.NewLambdaClient(msg.cfg))
 		a.droot.SetClient(awsx.NewDynamoClient(msg.cfg))
 		a.eroot.SetClient(awsx.NewEcsClient(msg.cfg))
-		return a, tea.Batch(a.lroot.Refresh(), a.droot.Refresh(), a.eroot.Refresh())
+		return a, tea.Batch(a.lroot.Refresh(), a.droot.Refresh(), a.eroot.Refresh(),
+			saveStateCmd(a.opts.StatePath, msg.cfg.Profile, msg.cfg.Region, a.opts.Logger))
 
 	case profile.Selected:
 		a.mode = a.prevMode

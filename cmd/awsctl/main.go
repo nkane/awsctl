@@ -13,6 +13,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/nkane/awsctl/internal/state"
 	"github.com/nkane/awsctl/internal/ui"
 )
 
@@ -23,6 +24,7 @@ func main() {
 		unsafe   = flag.Bool("unsafe", false, "enable write/destructive operations (gated behind confirm modals)")
 		logPath  = flag.String("log", defaultLogPath(), "path to log file (TUI cannot use stdout)")
 		logLevel = flag.String("log-level", "info", "log level: debug, info, warn or error")
+		stateArg = flag.String("state", state.DefaultPath(), "file remembering the last profile/region (empty disables)")
 		version  = flag.Bool("version", false, "print version and exit")
 	)
 	flag.Parse()
@@ -45,13 +47,23 @@ func main() {
 	}
 	defer closer()
 
-	logger.Info("awsctl starting", "version", Version, "unsafe", *unsafe, "profile", *profile, "region", *region)
+	saved, err := state.Load(*stateArg)
+	if err != nil {
+		// A corrupt state file must never stop the tool from starting.
+		logger.Warn("ignoring saved state", "err", err)
+	}
+	startProfile, startRegion := state.Resolve(*profile, *region, saved)
+
+	logger.Info("awsctl starting", "version", Version, "unsafe", *unsafe,
+		"profile", startProfile, "region", startRegion,
+		"from_state", startProfile != *profile || startRegion != *region)
 
 	app := ui.NewApp(ui.Options{
-		Profile: *profile,
-		Region:  *region,
-		Unsafe:  *unsafe,
-		Logger:  logger,
+		Profile:   startProfile,
+		Region:    startRegion,
+		Unsafe:    *unsafe,
+		Logger:    logger,
+		StatePath: *stateArg,
 	})
 
 	p := tea.NewProgram(app, tea.WithAltScreen(), tea.WithMouseCellMotion())

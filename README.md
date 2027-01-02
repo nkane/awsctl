@@ -87,7 +87,13 @@ awsctl --version                         # version, commit, build date
 | `--unsafe` | off | Allow write and destructive actions |
 | `--log` | `<user cache dir>/awsctl/awsctl.log` | Log file (the TUI owns stdout) |
 | `--log-level` | `info` | `debug`, `info`, `warn` or `error`. `debug` adds screen navigation, resize and confirm-request records |
+| `--state` | `~/.config/awsctl/state.json` | Remembers the last profile and region (honours `XDG_CONFIG_HOME`); empty string disables |
 | `--version` | | Print build info and exit |
+
+Profile and region are picked in this order: `--profile` / `--region`, then
+`AWS_PROFILE` / `AWS_REGION`, then the last pair you used (saved to the state file
+whenever a config loads, including from the in-app profile picker), then the SDK
+defaults. A saved region is dropped when you explicitly choose a different profile.
 
 Credentials come from the standard AWS SDK chain: environment variables,
 `~/.aws/config` and `~/.aws/credentials` (including SSO profiles), or an
