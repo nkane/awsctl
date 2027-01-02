@@ -215,6 +215,8 @@ func isNotFound(err error) bool {
 
 // InvokeResult is the decoded outcome of a synchronous invocation.
 type InvokeResult struct {
+	// InvocationType is what was requested: RequestResponse, Event or DryRun.
+	InvocationType  string
 	StatusCode      int32
 	FunctionError   string
 	LogResult       string // base64-encoded; UI decodes when displaying
@@ -222,22 +224,38 @@ type InvokeResult struct {
 	ExecutedVersion string
 }
 
-// Invoke runs a synchronous RequestResponse invocation with the provided
-// JSON payload (may be nil for empty event).
-func (c *LambdaClient) Invoke(ctx context.Context, name string, payload []byte) (*InvokeResult, error) {
+// Invocation types accepted by Invoke, in the order the UI cycles them.
+const (
+	InvokeRequestResponse = string(types.InvocationTypeRequestResponse)
+	InvokeEvent           = string(types.InvocationTypeEvent)
+	InvokeDryRun          = string(types.InvocationTypeDryRun)
+)
+
+// Invoke invokes a function with the JSON payload (nil for an empty event).
+// invType is RequestResponse (synchronous, returns payload and log tail),
+// Event (queued asynchronously, 202, no payload) or DryRun (validates
+// permissions and input, 204). An empty invType means RequestResponse.
+func (c *LambdaClient) Invoke(ctx context.Context, name string, payload []byte, invType string) (*InvokeResult, error) {
+	if invType == "" {
+		invType = InvokeRequestResponse
+	}
 	in := &lambda.InvokeInput{
 		FunctionName:   &name,
-		InvocationType: types.InvocationTypeRequestResponse,
-		LogType:        types.LogTypeTail,
+		InvocationType: types.InvocationType(invType),
 		Payload:        payload,
+	}
+	// Lambda only returns a log tail for synchronous invocations.
+	if invType == InvokeRequestResponse {
+		in.LogType = types.LogTypeTail
 	}
 	resp, err := c.api.Invoke(ctx, in)
 	if err != nil {
-		return nil, fmt.Errorf("lambda: invoke %q: %w", name, err)
+		return nil, fmt.Errorf("lambda: invoke %q (%s): %w", name, invType, err)
 	}
 	r := &InvokeResult{
-		StatusCode: resp.StatusCode,
-		Payload:    resp.Payload,
+		InvocationType: invType,
+		StatusCode:     resp.StatusCode,
+		Payload:        resp.Payload,
 	}
 	if resp.FunctionError != nil {
 		r.FunctionError = *resp.FunctionError

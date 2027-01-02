@@ -26,8 +26,11 @@ type invokeDoneMsg struct {
 	elapsed time.Duration
 }
 
+// invokeTypes is the ctrl+t cycle order (#9).
+var invokeTypes = []string{awsx.InvokeRequestResponse, awsx.InvokeEvent, awsx.InvokeDryRun}
+
 // InvokeCmd runs Invoke in the background.
-func InvokeCmd(client *awsx.LambdaClient, name string, payload []byte) tea.Cmd {
+func InvokeCmd(client *awsx.LambdaClient, name string, payload []byte, invType string) tea.Cmd {
 	return func() tea.Msg {
 		if client == nil {
 			return invokeDoneMsg{err: fmt.Errorf("aws config not loaded yet")}
@@ -35,7 +38,7 @@ func InvokeCmd(client *awsx.LambdaClient, name string, payload []byte) tea.Cmd {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 		defer cancel()
 		start := time.Now()
-		r, err := client.Invoke(ctx, name, payload)
+		r, err := client.Invoke(ctx, name, payload, invType)
 		return invokeDoneMsg{r: r, err: err, elapsed: time.Since(start)}
 	}
 }
@@ -55,7 +58,11 @@ type InvokeModel struct {
 	lastResult  *awsx.InvokeResult
 	lastElapsed time.Duration
 	focusEditor bool
+	typeIdx     int // index into invokeTypes
 }
+
+// InvocationType returns the currently selected invocation type.
+func (m InvokeModel) InvocationType() string { return invokeTypes[m.typeIdx] }
 
 // NewInvoke constructs the invoke screen for one function. Loads the last
 // payload from disk if one exists.
@@ -136,6 +143,9 @@ func (m InvokeModel) Update(msg tea.Msg) (InvokeModel, tea.Cmd) {
 				m.editor.Blur()
 			}
 			return m, nil
+		case "ctrl+t":
+			m.typeIdx = (m.typeIdx + 1) % len(invokeTypes)
+			return m, nil
 		case "ctrl+r":
 			// Run invoke. Validate JSON first.
 			payload := strings.TrimSpace(m.editor.Value())
@@ -150,7 +160,7 @@ func (m InvokeModel) Update(msg tea.Msg) (InvokeModel, tea.Cmd) {
 			savePayloadCache(m.name, payload)
 			m.running = true
 			m.err = ""
-			return m, tea.Batch(m.spinner.Tick, InvokeCmd(m.client, m.name, []byte(payload)))
+			return m, tea.Batch(m.spinner.Tick, InvokeCmd(m.client, m.name, []byte(payload), m.InvocationType()))
 		}
 	}
 
@@ -165,7 +175,8 @@ func (m InvokeModel) Update(msg tea.Msg) (InvokeModel, tea.Cmd) {
 
 // View renders title + editor + response + footer.
 func (m InvokeModel) View() string {
-	title := lipgloss.NewStyle().Bold(true).Render("invoke: " + m.name)
+	title := lipgloss.NewStyle().Bold(true).Render("invoke: "+m.name) + "  " +
+		faint("type ") + typeStyle(m.InvocationType()).Render(m.InvocationType()) + faint(" (ctrl+t)")
 
 	editorLabel := "payload (focused)"
 	respLabel := "response"
@@ -194,9 +205,33 @@ func (m InvokeModel) View() string {
 	}, "\n")
 }
 
+// typeStyle colours the invocation type so a non-default type stands out.
+func typeStyle(t string) lipgloss.Style {
+	switch t {
+	case awsx.InvokeEvent:
+		return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("214"))
+	case awsx.InvokeDryRun:
+		return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("39"))
+	}
+	return lipgloss.NewStyle().Bold(true)
+}
+
 // formatResponse renders an InvokeResult into the response viewport.
 func formatResponse(r *awsx.InvokeResult, elapsed time.Duration) string {
 	var b strings.Builder
+	okSty := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("42"))
+	switch r.InvocationType {
+	case awsx.InvokeEvent:
+		fmt.Fprintf(&b, "%s  status=%d  duration=%s\n\n%s", okSty.Render("QUEUED"),
+			r.StatusCode, elapsed.Round(time.Millisecond),
+			faint("Event invocations run asynchronously: no payload or log tail is returned.\nCheck the function's logs (l) for the result."))
+		return b.String()
+	case awsx.InvokeDryRun:
+		fmt.Fprintf(&b, "%s  status=%d  duration=%s\n\n%s", okSty.Render("DRY RUN OK"),
+			r.StatusCode, elapsed.Round(time.Millisecond),
+			faint("The caller may invoke this function and the request is valid. The function did not run."))
+		return b.String()
+	}
 	statusSty := lipgloss.NewStyle().Bold(true)
 	if r.FunctionError != "" {
 		statusSty = statusSty.Foreground(lipgloss.Color("203"))

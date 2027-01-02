@@ -21,7 +21,9 @@ mutation needs `--unsafe`, a confirm prompt, and is written to an audit log.
   environment (values masked until you press `e`), triggers, resource policy,
   concurrency, aliases, versions, layers, VPC, function URL, tags and metrics.
 - Invoke with a JSON payload editor; shows status, duration, the pretty-printed
-  response and the decoded log tail.
+  response and the decoded log tail. `ctrl+t` switches between RequestResponse,
+  Event (queued, no response) and DryRun (checks permissions and input without
+  running the function).
 - Live CloudWatch Logs tail with follow, filter and clear.
 - Writes (`--unsafe`): edit environment variables, memory and timeout, publish a
   version and point an alias at it, delete a function.
@@ -169,7 +171,7 @@ the current screen.
 |--------|------|
 | Function list | `enter` detail · `i` invoke · `l` logs · `D` delete |
 | Detail | `tab` / `h` `l` switch tab · `e` unmask env values · `r` refresh · `i` invoke · `l` logs · `E` edit env · `M` edit memory/timeout · `P` publish version + alias |
-| Invoke | `ctrl+r` run · `tab` switch between payload and response |
+| Invoke | `ctrl+r` run · `ctrl+t` invocation type · `tab` switch between payload and response |
 | Logs | `f` toggle follow · `/` filter · `c` clear · `g` `G` top / bottom |
 
 **DynamoDB**
