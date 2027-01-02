@@ -281,14 +281,8 @@ func csvCell(v any) string {
 // defaultExportPath is ~/Downloads/awsctl-<name>-<ts>.<ext>, or the current
 // directory when there is no Downloads folder.
 func defaultExportPath(name string, f exportFormat, now time.Time) string {
-	dir := "."
-	if home, err := os.UserHomeDir(); err == nil {
-		if st, err := os.Stat(filepath.Join(home, "Downloads")); err == nil && st.IsDir() {
-			dir = filepath.Join(home, "Downloads")
-		}
-	}
-	safe := strings.NewReplacer("/", "_", ":", "_", " ", "_").Replace(name)
-	return filepath.Join(dir, fmt.Sprintf("awsctl-%s-%s.%s", safe, now.Format("20060102-150405"), f.ext()))
+	return filepath.Join(core.DownloadsDir(),
+		fmt.Sprintf("awsctl-%s-%s.%s", core.SafeFileName(name), core.FileTimestamp(now), f.ext()))
 }
 
 // expandHome turns a leading ~/ into the home directory.

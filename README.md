@@ -23,7 +23,8 @@ mutation needs `--unsafe`, a confirm prompt, and is written to an audit log.
 - Invoke with a JSON payload editor; shows status, duration, the pretty-printed
   response and the decoded log tail. `ctrl+t` switches between RequestResponse,
   Event (queued, no response) and DryRun (checks permissions and input without
-  running the function).
+  running the function). `s` on the response pane saves the payload and log tail to
+  `~/Downloads/awsctl-invoke-<function>-<time>.json` / `.log` for diffing.
 - Live CloudWatch Logs tail with follow, filter and clear.
 - Writes (`--unsafe`): edit environment variables, memory and timeout, publish a
   version and point an alias at it, delete a function.
@@ -171,7 +172,7 @@ the current screen.
 |--------|------|
 | Function list | `enter` detail · `i` invoke · `l` logs · `D` delete |
 | Detail | `tab` / `h` `l` switch tab · `e` unmask env values · `r` refresh · `i` invoke · `l` logs · `E` edit env · `M` edit memory/timeout · `P` publish version + alias |
-| Invoke | `ctrl+r` run · `ctrl+t` invocation type · `tab` switch between payload and response |
+| Invoke | `ctrl+r` run · `ctrl+t` invocation type · `tab` switch between payload and response · `s` save response (response pane) |
 | Logs | `f` toggle follow · `t` window (5m / 15m / 1h / 6h / 24h) · `/` filter · `c` clear · `g` `G` top / bottom |
 
 **DynamoDB**

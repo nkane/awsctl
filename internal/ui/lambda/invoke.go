@@ -17,6 +17,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	awsx "github.com/nkane/awsctl/internal/aws"
+	"github.com/nkane/awsctl/internal/ui/core"
 )
 
 // invokeDoneMsg carries the InvokeResult or an error.
@@ -58,7 +59,62 @@ type InvokeModel struct {
 	lastResult  *awsx.InvokeResult
 	lastElapsed time.Duration
 	focusEditor bool
-	typeIdx     int // index into invokeTypes
+	typeIdx     int    // index into invokeTypes
+	flash       string // one-line confirmation, e.g. saved file paths
+}
+
+// savedMsg reports where a response was written (#10).
+type savedMsg struct {
+	paths []string
+	err   error
+}
+
+// saveResponseCmd writes the payload (pretty JSON when possible) and the
+// decoded log tail next to each other in dir, off the update loop.
+func saveResponseCmd(dir, name string, r *awsx.InvokeResult, now time.Time) tea.Cmd {
+	return func() tea.Msg {
+		paths, err := saveResponse(dir, name, r, now)
+		return savedMsg{paths: paths, err: err}
+	}
+}
+
+// tildeHome shortens a path under the home directory to ~/… for display.
+func tildeHome(p string) string {
+	if home, err := os.UserHomeDir(); err == nil && home != "" && strings.HasPrefix(p, home+string(os.PathSeparator)) {
+		return "~" + p[len(home):]
+	}
+	return p
+}
+
+func saveResponse(dir, name string, r *awsx.InvokeResult, now time.Time) ([]string, error) {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	base := filepath.Join(dir, fmt.Sprintf("awsctl-invoke-%s-%s", core.SafeFileName(name), core.FileTimestamp(now)))
+	payload := r.Payload
+	var v any
+	if json.Unmarshal(payload, &v) == nil {
+		if pretty, err := json.MarshalIndent(v, "", "  "); err == nil {
+			payload = pretty
+		}
+	}
+	payload = append(payload, '\n')
+	var paths []string
+	if err := os.WriteFile(base+".json", payload, 0o644); err != nil {
+		return nil, err
+	}
+	paths = append(paths, base+".json")
+	if r.LogResult != "" {
+		logs, err := base64.StdEncoding.DecodeString(r.LogResult)
+		if err != nil {
+			logs = []byte(r.LogResult)
+		}
+		if err := os.WriteFile(base+".log", logs, 0o644); err != nil {
+			return paths, err
+		}
+		paths = append(paths, base+".log")
+	}
+	return paths, nil
 }
 
 // InvocationType returns the currently selected invocation type.
@@ -125,6 +181,19 @@ func (m InvokeModel) Update(msg tea.Msg) (InvokeModel, tea.Cmd) {
 		m.resp.GotoTop()
 		return m, nil
 
+	case savedMsg:
+		if msg.err != nil {
+			m.err = "save: " + msg.err.Error()
+			m.flash = ""
+			return m, nil
+		}
+		m.err = ""
+		m.flash = "saved " + tildeHome(msg.paths[0])
+		if len(msg.paths) > 1 {
+			m.flash += " (+ .log)"
+		}
+		return m, nil
+
 	case spinner.TickMsg:
 		if !m.running {
 			return m, nil
@@ -143,6 +212,16 @@ func (m InvokeModel) Update(msg tea.Msg) (InvokeModel, tea.Cmd) {
 				m.editor.Blur()
 			}
 			return m, nil
+		case "s":
+			// Save only from the response pane; in the editor 's' is text.
+			if m.focusEditor {
+				break
+			}
+			if m.lastResult == nil {
+				m.flash = "nothing to save yet — press ctrl+r to invoke"
+				return m, nil
+			}
+			return m, saveResponseCmd(core.DownloadsDir(), m.name, m.lastResult, time.Now())
 		case "ctrl+t":
 			m.typeIdx = (m.typeIdx + 1) % len(invokeTypes)
 			return m, nil
@@ -158,6 +237,7 @@ func (m InvokeModel) Update(msg tea.Msg) (InvokeModel, tea.Cmd) {
 				return m, nil
 			}
 			savePayloadCache(m.name, payload)
+			m.flash = ""
 			m.running = true
 			m.err = ""
 			return m, tea.Batch(m.spinner.Tick, InvokeCmd(m.client, m.name, []byte(payload), m.InvocationType()))
@@ -185,6 +265,12 @@ func (m InvokeModel) View() string {
 		respLabel = "response (focused)"
 	}
 	labelSty := lipgloss.NewStyle().Foreground(lipgloss.Color("244")).Italic(true)
+
+	if m.flash != "" {
+		respLabel += "  " + lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Render(m.flash)
+	} else if !m.focusEditor && m.lastResult != nil {
+		respLabel += "  " + faint("s save to ~/Downloads")
+	}
 
 	respBody := m.resp.View()
 	if m.running {
