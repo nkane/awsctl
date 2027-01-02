@@ -114,6 +114,31 @@ instance/container role.
 - Every confirmed, cancelled, succeeded or failed write is logged as an `audit`
   record (action, target, result) in the log file.
 
+### Diagnosing setup problems
+
+`awsctl doctor` checks everything the TUI needs and exits non-zero if a required
+check fails. It accepts `--profile`, `--region` and `--timeout`, and resolves the
+profile and region exactly like the TUI does.
+
+```
+$ awsctl doctor
+awsctl v0.1.0
+
+✓ config       profile "default"
+✓ region       us-east-1
+✓ credentials  EnvConfigCredentials
+✓ endpoint     http://localhost:4566 reachable (AWSCTL_ENDPOINT_URL)
+✓ identity     arn:aws:iam::000000000000:root (account 000000000000)
+✓ docker       daemon running
+✓ terminal     truecolor
+
+all checks passed
+```
+
+Config, region, credentials, endpoint (only when `AWSCTL_ENDPOINT_URL` is set) and
+identity (`sts:GetCallerIdentity`) are required. Docker (only needed for LocalStack)
+and terminal colour support are advisory.
+
 ## Keys
 
 Press `?` on any screen for the full list; the footer always shows the keys for
