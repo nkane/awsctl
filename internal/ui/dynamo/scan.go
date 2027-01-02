@@ -191,6 +191,12 @@ func (m ScanModel) Update(msg tea.Msg) (ScanModel, tea.Cmd) {
 			return m, core.Push(newBatchScreen(m.client, m.table))
 		case "W":
 			return m, core.Push(newPartiqlScreen(m.client, m.table))
+		case "e":
+			return m, core.Push(newExportScreen(exportSource{
+				name:  m.table,
+				cols:  itemColumns(m.items, m.keys),
+				fetch: scanFetch(m.client, m.table),
+			}))
 		case "j", "down":
 			if m.cursor < len(m.items)-1 {
 				m.cursor++
