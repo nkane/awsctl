@@ -130,7 +130,7 @@ func (s *invokeScreen) View() string     { return s.m.View() }
 func (s *invokeScreen) SetSize(w, h int) { s.m.SetSize(w, h) }
 func (s *invokeScreen) Title() string    { return "invoke" }
 func (s *invokeScreen) KeyHints() []key.Binding {
-	return []key.Binding{core.Hint("ctrl+r", "run"), core.Hint("tab", "switch focus"), core.Hint("esc", "back")}
+	return []key.Binding{core.Hint("ctrl+r", "run"), core.Hint("ctrl+t", "invocation type"), core.Hint("tab", "switch focus"), core.Hint("esc", "back")}
 }
 func (s *invokeScreen) CapturesInput() bool { return true } // payload editor
 

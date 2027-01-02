@@ -122,7 +122,7 @@ func TestLambdaInvoke(t *testing.T) {
 		t.Skipf("function did not reach Active (likely LocalStack docker-in-docker exec issue): %v", err)
 	}
 
-	res, err := lc.Invoke(ctx, name, []byte(`{"hello":"world"}`))
+	res, err := lc.Invoke(ctx, name, []byte(`{"hello":"world"}`), InvokeRequestResponse)
 	if err != nil {
 		t.Skipf("Invoke not supported in this LocalStack setup: %v", err)
 	}
@@ -131,6 +131,25 @@ func TestLambdaInvoke(t *testing.T) {
 	}
 	if !strings.Contains(string(res.Payload), "world") {
 		t.Fatalf("expected payload echo, got: %s", string(res.Payload))
+	}
+	if res.InvocationType != InvokeRequestResponse || res.StatusCode != 200 {
+		t.Fatalf("RequestResponse: type=%q status=%d", res.InvocationType, res.StatusCode)
+	}
+
+	ev, err := lc.Invoke(ctx, name, []byte(`{}`), InvokeEvent)
+	if err != nil {
+		t.Fatalf("Event invoke: %v", err)
+	}
+	if ev.StatusCode != 202 || len(ev.Payload) != 0 || ev.LogResult != "" {
+		t.Fatalf("Event: status=%d payload=%q log=%q", ev.StatusCode, ev.Payload, ev.LogResult)
+	}
+
+	dry, err := lc.Invoke(ctx, name, []byte(`{}`), InvokeDryRun)
+	if err != nil {
+		t.Fatalf("DryRun invoke: %v", err)
+	}
+	if dry.StatusCode != 204 {
+		t.Fatalf("DryRun: status=%d", dry.StatusCode)
 	}
 }
 
