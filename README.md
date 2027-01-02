@@ -86,6 +86,7 @@ awsctl --version                         # version, commit, build date
 | `--region` | `AWS_REGION` or the profile's region | Region to query |
 | `--unsafe` | off | Allow write and destructive actions |
 | `--log` | `<user cache dir>/awsctl/awsctl.log` | Log file (the TUI owns stdout) |
+| `--log-level` | `info` | `debug`, `info`, `warn` or `error`. `debug` adds screen navigation, resize and confirm-request records |
 | `--version` | | Print build info and exit |
 
 Credentials come from the standard AWS SDK chain: environment variables,

@@ -203,6 +203,7 @@ func (a App) push(s core.Screen) tea.Cmd {
 	}
 	st := a.active()
 	st.Push(s)
+	a.opts.Logger.Debug("screen push", "screen", s.Title(), "depth", st.Depth())
 	w, h := a.contentSize()
 	s.SetSize(w, h)
 	return s.Init()
@@ -212,6 +213,7 @@ func (a App) push(s core.Screen) tea.Cmd {
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
+		a.opts.Logger.Debug("window resize", "width", msg.Width, "height", msg.Height)
 		a.width, a.height = msg.Width, msg.Height
 		a.status.Width = msg.Width
 		a.help.Width = msg.Width
@@ -272,6 +274,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case core.ConfirmRequestMsg:
 		// A screen requested a gated mutation. The App owns the modal + the
 		// --unsafe gate; requestConfirm refuses in read-only mode.
+		a.opts.Logger.Debug("confirm requested", "action", msg.Action, "target", msg.Target, "unsafe", a.opts.Unsafe)
 		a.requestConfirm(msg.Title, msg.Body, msg.Action, msg.Target, msg.Run)
 		return a, nil
 
