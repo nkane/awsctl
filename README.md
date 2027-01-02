@@ -199,7 +199,8 @@ to the next tab.
 
 Read-only use needs:
 
-- **Lambda:** `ListFunctions`, `GetFunction`, `GetPolicy`, `GetFunctionConcurrency`,
+- **Lambda:** `ListFunctions`, `GetFunction`, `GetFunctionConfiguration` (list state
+  badges), `GetPolicy`, `GetFunctionConcurrency`,
   `GetFunctionCodeSigningConfig`, `ListAliases`, `ListVersionsByFunction`,
   `ListEventSourceMappings`, `ListFunctionUrlConfigs`, `ListTags`, `InvokeFunction`
   (for invoke)
@@ -207,6 +208,7 @@ Read-only use needs:
 - **ECS:** `ListClusters`, `DescribeClusters`, `ListServices`, `DescribeServices`,
   `ListTasks`, `DescribeTasks`, `ListTaskDefinitions`, `DescribeTaskDefinition`
 - **CloudWatch / Logs:** `cloudwatch:GetMetricData`, `logs:FilterLogEvents`
+- **`awsctl doctor`:** `sts:GetCallerIdentity` (allowed for every principal by default)
 
 Writes additionally need `lambda:UpdateFunctionConfiguration`,
 `lambda:PublishVersion`, `lambda:CreateAlias`, `lambda:UpdateAlias`,
