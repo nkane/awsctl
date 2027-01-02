@@ -148,7 +148,7 @@ func (s *logsScreen) View() string     { return s.m.View() }
 func (s *logsScreen) SetSize(w, h int) { s.m.SetSize(w, h) }
 func (s *logsScreen) Title() string    { return "logs" }
 func (s *logsScreen) KeyHints() []key.Binding {
-	return []key.Binding{core.Hint("f", "follow"), core.Hint("/", "filter"), core.Hint("c", "clear")}
+	return []key.Binding{core.Hint("f", "follow"), core.Hint("t", "window"), core.Hint("/", "filter"), core.Hint("c", "clear")}
 }
 func (s *logsScreen) CapturesInput() bool { return true }                // tailing view owns keys
 func (s *logsScreen) WantsEsc() bool      { return s.m.FilterFocused() } // esc clears filter, else pops

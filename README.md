@@ -172,7 +172,7 @@ the current screen.
 | Function list | `enter` detail · `i` invoke · `l` logs · `D` delete |
 | Detail | `tab` / `h` `l` switch tab · `e` unmask env values · `r` refresh · `i` invoke · `l` logs · `E` edit env · `M` edit memory/timeout · `P` publish version + alias |
 | Invoke | `ctrl+r` run · `ctrl+t` invocation type · `tab` switch between payload and response |
-| Logs | `f` toggle follow · `/` filter · `c` clear · `g` `G` top / bottom |
+| Logs | `f` toggle follow · `t` window (5m / 15m / 1h / 6h / 24h) · `/` filter · `c` clear · `g` `G` top / bottom |
 
 **DynamoDB**
 
