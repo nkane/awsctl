@@ -39,7 +39,7 @@ type MetricQuery struct {
 	Namespace  string            // "AWS/Lambda" | "AWS/DynamoDB" | "AWS/ECS"
 	MetricName string            // "Invocations", "Errors", ...
 	Dimensions map[string]string // {"FunctionName": "demo-hello"}
-	Stat       string            // "Sum" | "Average" | "Maximum"
+	Stat       string            // "Sum" | "Average" | "Maximum" | a percentile such as "p95"
 	Period     time.Duration     // bucket width, e.g. 5*time.Minute
 	Start, End time.Time
 }
