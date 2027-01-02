@@ -214,6 +214,14 @@ func (m PartiQLModel) Update(msg tea.Msg) (PartiQLModel, tea.Cmd) {
 			if len(m.items) > 0 {
 				m.cursor = len(m.items) - 1
 			}
+		case "e":
+			if m.stmt != "" {
+				return m, core.Push(newExportScreen(exportSource{
+					name:  exportName(m.table),
+					cols:  m.cols,
+					fetch: partiqlFetch(m.client, m.stmt),
+				}))
+			}
 		case "n":
 			if !m.loading && m.next != "" {
 				m.loading = true
@@ -229,6 +237,14 @@ func (m PartiQLModel) Update(msg tea.Msg) (PartiQLModel, tea.Cmd) {
 		return m, cmd
 	}
 	return m, nil
+}
+
+// exportName labels a PartiQL export file by table when known.
+func exportName(table string) string {
+	if table == "" {
+		return "partiql"
+	}
+	return table + "-partiql"
 }
 
 // clampOffset keeps the cursor inside the visible window.
@@ -407,7 +423,7 @@ func (s *partiqlScreen) Title() string    { return "partiql" }
 func (s *partiqlScreen) KeyHints() []key.Binding {
 	return []key.Binding{
 		core.Hint("ctrl+r", "run"), core.Hint("tab", "switch focus"),
-		core.Hint("enter", "open row"), core.Hint("n", "next page"),
+		core.Hint("enter", "open row"), core.Hint("n", "next page"), core.Hint("e", "export"),
 	}
 }
 

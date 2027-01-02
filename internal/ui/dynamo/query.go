@@ -234,6 +234,20 @@ func (m QueryModel) Update(msg tea.Msg) (QueryModel, tea.Cmd) {
 			}
 			m.resetResults()
 			return m, nil
+		case "e":
+			if m.focus == 1 || m.focus == 3 || m.focus == 4 {
+				break
+			}
+			in, names, problem := m.buildQuery()
+			if problem != "" {
+				m.err = "export: " + problem
+				return m, nil
+			}
+			return m, core.Push(newExportScreen(exportSource{
+				name:  m.table,
+				cols:  itemColumns(m.items, m.keyNames()),
+				fetch: queryFetch(m.client, in, names),
+			}))
 		case "D":
 			if m.focus == 1 || m.focus == 3 || m.focus == 4 {
 				break
@@ -289,16 +303,16 @@ func (m QueryModel) Update(msg tea.Msg) (QueryModel, tea.Cmd) {
 
 // runQuery builds expression values and dispatches Query. paging=true uses
 // the existing LEK; otherwise resets results first.
-func (m *QueryModel) runQuery(paging bool) tea.Cmd {
+// buildQuery assembles the Query input and attribute names from the form.
+// On a validation problem it returns a non-empty message.
+func (m *QueryModel) buildQuery() (awsx.QueryInput, map[string]string, string) {
 	if len(m.indexes) == 0 {
-		m.err = "table has no key schema"
-		return nil
+		return awsx.QueryInput{}, nil, "table has no key schema"
 	}
 	idx := m.indexes[m.idxSel]
 	pkVal := strings.TrimSpace(m.pkInput.Value())
 	if pkVal == "" {
-		m.err = "partition key value required"
-		return nil
+		return awsx.QueryInput{}, nil, "partition key value required"
 	}
 	expr := "#pk = :pk"
 	exprNames := map[string]string{"#pk": idx.pk}
@@ -311,22 +325,19 @@ func (m *QueryModel) runQuery(paging bool) tea.Cmd {
 		switch m.skOp {
 		case 1: // =
 			if a == "" {
-				m.err = "sort key value required"
-				return nil
+				return awsx.QueryInput{}, nil, "sort key value required"
 			}
 			expr += " AND #sk = :ska"
 			exprVals[":ska"] = typedAV(idx.skT, a)
 		case 2: // BEGINS_WITH
 			if a == "" {
-				m.err = "sort key prefix required"
-				return nil
+				return awsx.QueryInput{}, nil, "sort key prefix required"
 			}
 			expr += " AND begins_with(#sk, :ska)"
 			exprVals[":ska"] = typedAV(idx.skT, a)
 		case 3: // BETWEEN
 			if a == "" || b == "" {
-				m.err = "BETWEEN needs low and high values"
-				return nil
+				return awsx.QueryInput{}, nil, "BETWEEN needs low and high values"
 			}
 			expr += " AND #sk BETWEEN :ska AND :skb"
 			exprVals[":ska"] = typedAV(idx.skT, a)
@@ -334,18 +345,26 @@ func (m *QueryModel) runQuery(paging bool) tea.Cmd {
 		}
 	}
 
-	if !paging {
-		m.resetResults()
-	}
-	m.loading = true
-	m.err = ""
-	in := awsx.QueryInput{
+	return awsx.QueryInput{
 		Table:                  m.table,
 		IndexName:              idx.name,
 		KeyConditionExpression: expr,
 		ExpressionValues:       exprVals,
 		Limit:                  50,
+	}, exprNames, ""
+}
+
+func (m *QueryModel) runQuery(paging bool) tea.Cmd {
+	in, exprNames, problem := m.buildQuery()
+	if problem != "" {
+		m.err = problem
+		return nil
 	}
+	if !paging {
+		m.resetResults()
+	}
+	m.loading = true
+	m.err = ""
 	if paging {
 		in.ExclusiveStartKey = m.lek
 	}
@@ -406,6 +425,18 @@ func (m QueryModel) Selected() map[string]ddbtypes.AttributeValue {
 // SelectedKey extracts the base-table primary key from the selected item.
 // (Index queries still return base-table keys, so this works regardless of
 // which index was queried.)
+// keyNames returns the table's primary key attribute names, if described.
+func (m QueryModel) keyNames() []string {
+	if m.desc == nil {
+		return nil
+	}
+	out := make([]string, 0, len(m.desc.KeySchema))
+	for _, k := range m.desc.KeySchema {
+		out = append(out, strDeref(k.AttributeName))
+	}
+	return out
+}
+
 func (m QueryModel) SelectedKey() map[string]ddbtypes.AttributeValue {
 	it := m.Selected()
 	if it == nil || m.desc == nil {

@@ -31,6 +31,8 @@ mutation needs `--unsafe`, a confirm prompt, and is written to an audit log.
 - Paginated scan, and query with a key-condition builder.
 - Read-only PartiQL editor: run `SELECT` statements, page through results in a
   table, open any row. The last query is remembered per profile.
+- Export a scan, query or PartiQL result set to CSV or NDJSON (`e`). The export
+  re-runs from the first page and streams to disk, so large tables don't fill memory.
 - Item view as JSON, with copy to clipboard and refetch.
 - Writes (`--unsafe`): put (create or replace) and delete items, batch write,
   PartiQL statements, create and drop tables.
@@ -176,9 +178,10 @@ the current screen.
 |--------|------|
 | Table list | `enter` describe · `S` PartiQL · `C` create table · `X` drop table |
 | Describe | `s` scan · `Q` query · `S` PartiQL · `X` drop table |
-| Scan | `enter` open item · `n` next page · `r` reset · `P` put · `D` delete · `B` batch write · `W` PartiQL |
-| Query | `o` open item · `D` delete |
-| PartiQL | `ctrl+r` run · `tab` editor / results · `j` `k` move · `enter` open row · `n` next page |
+| Scan | `enter` open item · `n` next page · `r` reset · `P` put · `D` delete · `B` batch write · `W` PartiQL · `e` export |
+| Query | `o` open item · `e` export · `D` delete |
+| PartiQL | `ctrl+r` run · `tab` editor / results · `j` `k` move · `enter` open row · `n` next page · `e` export |
+| Export | `tab` CSV / NDJSON · `enter` write file (default `~/Downloads/awsctl-<table>-<time>.<ext>`) |
 | Item | `y` copy JSON · `r` refetch · `P` put · `D` delete |
 | Editors | `ctrl+s` submit · `esc` cancel |
 

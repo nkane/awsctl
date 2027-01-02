@@ -142,7 +142,7 @@ func (s *scanScreen) KeyHints() []key.Binding {
 	return []key.Binding{
 		core.Hint("enter", "item"), core.Hint("n", "next page"), core.Hint("r", "reset"),
 		core.Hint("P", "put"), core.Hint("D", "delete"),
-		core.Hint("B", "batch"), core.Hint("W", "partiql"),
+		core.Hint("B", "batch"), core.Hint("W", "partiql"), core.Hint("e", "export"),
 	}
 }
 
@@ -168,7 +168,7 @@ func (s *queryScreen) View() string     { return s.m.View() }
 func (s *queryScreen) SetSize(w, h int) { s.m.SetSize(w, h) }
 func (s *queryScreen) Title() string    { return "query" }
 func (s *queryScreen) KeyHints() []key.Binding {
-	return []key.Binding{core.Hint("o", "open item"), core.Hint("D", "delete")}
+	return []key.Binding{core.Hint("o", "open item"), core.Hint("e", "export"), core.Hint("D", "delete")}
 }
 func (s *queryScreen) InputFocused() bool  { return s.m.InputFocused() }
 func (s *queryScreen) CapturesInput() bool { return s.m.InputFocused() } // key-condition editor
