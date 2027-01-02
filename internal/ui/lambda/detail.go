@@ -190,6 +190,13 @@ func (m DetailModel) Update(msg tea.Msg) (DetailModel, tea.Cmd) {
 		case "shift+tab", "left", "h":
 			m.tab = DetailTab((int(m.tab) - 1 + len(detailTabNames)) % len(detailTabNames))
 			return m, m.onTabChange()
+		case "m":
+			// Jump straight to the Metrics tab (#1).
+			if m.tab != TabMetrics {
+				m.tab = TabMetrics
+				return m, m.onTabChange()
+			}
+			return m, nil
 		case "e":
 			// Toggle env-var masking.
 			m.maskEnv = !m.maskEnv
