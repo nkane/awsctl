@@ -3,6 +3,8 @@ package components
 import (
 	"strings"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/charmbracelet/lipgloss"
 )
 
@@ -41,13 +43,18 @@ func (sb StatusBar) View() string {
 	}, "  ")
 	right := ""
 	if sb.LastErr != "" {
-		right = sb.Theme.ErrorTag.Render("err: " + truncate(sb.LastErr, 60))
+		// Whatever the bar's padding/border leaves, minus one space of gap.
+		avail := sb.Width - sb.Theme.Bar.GetHorizontalFrameSize() - lipgloss.Width(left) - 1
+		right = sb.Theme.ErrorTag.Render(fitErr(sb.LastErr, avail))
 	}
-	gap := sb.Width - lipgloss.Width(left) - lipgloss.Width(right)
+	gap := sb.Width - sb.Theme.Bar.GetHorizontalFrameSize() - lipgloss.Width(left) - lipgloss.Width(right)
 	if gap < 1 {
 		gap = 1
 	}
-	return sb.Theme.Bar.Width(sb.Width).Render(left + strings.Repeat(" ", gap) + right)
+	// Never wrap: on very narrow terminals cut the line rather than letting
+	// the bar grow a second row and push the layout off by one.
+	line := ansi.Truncate(left+strings.Repeat(" ", gap)+right, sb.Width-sb.Theme.Bar.GetHorizontalFrameSize(), "")
+	return sb.Theme.Bar.Width(sb.Width).Render(line)
 }
 
 func orDash(s string) string {
@@ -57,12 +64,19 @@ func orDash(s string) string {
 	return s
 }
 
-func truncate(s string, n int) string {
-	if len(s) <= n {
-		return s
+// fitErr renders "err: <msg>" in at most avail cells. When the message has
+// to be cut it ends in "…" and, if there is room, points at the '!' modal.
+func fitErr(msg string, avail int) string {
+	const prefix, hint = "err: ", " (! for full)"
+	msg = strings.Join(strings.Fields(msg), " ") // one line, no runs of spaces
+	if ansi.StringWidth(prefix+msg) <= avail {
+		return prefix + msg
 	}
-	if n <= 1 {
-		return s[:n]
+	if n := avail - len(prefix) - len(hint); n >= 10 {
+		return prefix + ansi.Truncate(msg, n, "…") + hint
 	}
-	return s[:n-1] + "…"
+	if n := avail - len(prefix); n >= 10 {
+		return prefix + ansi.Truncate(msg, n, "…")
+	}
+	return "err (!)"
 }

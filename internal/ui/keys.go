@@ -9,6 +9,7 @@ type KeyMap struct {
 	Ecs     key.Binding
 	Profile key.Binding
 	Help    key.Binding
+	Error   key.Binding
 	Quit    key.Binding
 	Back    key.Binding
 	Up      key.Binding
@@ -29,6 +30,7 @@ func DefaultKeys() KeyMap {
 		Ecs:     key.NewBinding(key.WithKeys("3"), key.WithHelp("3", "ecs")),
 		Profile: key.NewBinding(key.WithKeys("p"), key.WithHelp("p", "profile")),
 		Help:    key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "help")),
+		Error:   key.NewBinding(key.WithKeys("!"), key.WithHelp("!", "full error")),
 		Quit:    key.NewBinding(key.WithKeys("q", "ctrl+c"), key.WithHelp("q", "quit")),
 		Back:    key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "back")),
 		Up:      key.NewBinding(key.WithKeys("k", "up"), key.WithHelp("k", "up")),

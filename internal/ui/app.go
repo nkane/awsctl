@@ -77,6 +77,7 @@ type App struct {
 	pendingTarget string
 
 	showHelp bool
+	showErr  bool
 	lastErr  string
 	quitting bool
 }
@@ -359,6 +360,15 @@ func (a App) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	}
 
+	// While the error modal is open it owns input: esc/!/q/enter close it.
+	if a.showErr {
+		switch msg.String() {
+		case "!", "esc", "q", "enter":
+			a.showErr = false
+		}
+		return a, nil
+	}
+
 	// While the help overlay is open it owns input: esc/?/q close it.
 	if a.showHelp {
 		switch msg.String() {
@@ -413,6 +423,11 @@ func (a App) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return a, nil
 	case keyMatches(msg, a.keys.Help):
 		a.showHelp = true
+		return a, nil
+	case keyMatches(msg, a.keys.Error):
+		if a.lastErr != "" {
+			a.showErr = true
+		}
 		return a, nil
 	case keyMatches(msg, a.keys.Profile):
 		a.prevMode = a.mode
@@ -570,6 +585,9 @@ func (a App) View() string {
 	if a.showHelp {
 		body = a.helpView()
 	}
+	if a.showErr {
+		body = a.errView(w)
+	}
 	if a.confirm.Active() {
 		body = a.confirm.View(w, h)
 	}
@@ -589,7 +607,11 @@ func (a App) hintView() string {
 	for _, h := range hints {
 		seen[h.Help().Key] = true
 	}
-	for _, g := range []key.Binding{a.keys.Help, a.keys.Back, a.keys.Quit} {
+	globals := []key.Binding{a.keys.Help, a.keys.Back, a.keys.Quit}
+	if a.lastErr != "" {
+		globals = append([]key.Binding{a.keys.Error}, globals...)
+	}
+	for _, g := range globals {
 		if !seen[g.Help().Key] {
 			hints = append(hints, g)
 		}
@@ -608,11 +630,26 @@ func (a App) helpView() string {
 		},
 		{
 			a.keys.Lambda, a.keys.Dynamo, a.keys.Ecs, a.keys.Profile,
-			a.keys.Back, a.keys.Help, a.keys.Quit,
+			a.keys.Back, a.keys.Help, a.keys.Error, a.keys.Quit,
 		},
 	}
 	title := a.theme.Title.Render("Help") + "  " + a.theme.Subtle.Render("(esc to close)")
 	return title + "\n\n" + help.FullHelpView(groups)
+}
+
+// errView renders the full last error, word-wrapped to the body width, so
+// messages the status bar truncates can be read in full (#20).
+func (a App) errView(w int) string {
+	title := a.theme.Title.Render("Error") + "  " + a.theme.Subtle.Render("(esc to close)")
+	msg := a.lastErr
+	if msg == "" {
+		msg = "no error"
+	}
+	wrap := w - 2
+	if wrap < 20 {
+		wrap = 20
+	}
+	return title + "\n\n" + a.theme.ErrorTag.Width(wrap).Render(msg)
 }
 
 // crumbView renders the active stack's breadcrumb trail, or "" at the root.
