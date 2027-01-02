@@ -171,7 +171,7 @@ the current screen.
 | Screen | Keys |
 |--------|------|
 | Function list | `enter` detail · `i` invoke · `l` logs · `D` delete |
-| Detail | `tab` / `h` `l` switch tab · `e` unmask env values · `r` refresh · `i` invoke · `l` logs · `E` edit env · `M` edit memory/timeout · `P` publish version + alias |
+| Detail | `tab` / `h` `l` switch tab · `m` metrics · `e` unmask env values · `r` refresh · `i` invoke · `l` logs · `E` edit env · `M` edit memory/timeout · `P` publish version + alias |
 | Invoke | `ctrl+r` run · `ctrl+t` invocation type · `tab` switch between payload and response · `s` save response (response pane) |
 | Logs | `f` toggle follow · `/` filter · `c` clear · `g` `G` top / bottom |
 

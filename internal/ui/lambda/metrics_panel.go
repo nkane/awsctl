@@ -246,6 +246,8 @@ func lambdaMetricSpecs(fn string) []metricSpec {
 		{Title: "Invocations", Namespace: "AWS/Lambda", MetricName: "Invocations", Dimensions: dim, Stat: "Sum"},
 		{Title: "Errors", Namespace: "AWS/Lambda", MetricName: "Errors", Dimensions: dim, Stat: "Sum"},
 		{Title: "Duration (avg ms)", Namespace: "AWS/Lambda", MetricName: "Duration", Dimensions: dim, Stat: "Average"},
+		{Title: "Duration (p95 ms)", Namespace: "AWS/Lambda", MetricName: "Duration", Dimensions: dim, Stat: "p95"},
 		{Title: "Throttles", Namespace: "AWS/Lambda", MetricName: "Throttles", Dimensions: dim, Stat: "Sum"},
+		{Title: "Concurrent executions (max)", Namespace: "AWS/Lambda", MetricName: "ConcurrentExecutions", Dimensions: dim, Stat: "Maximum"},
 	}
 }

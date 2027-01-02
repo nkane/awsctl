@@ -98,7 +98,7 @@ func (s *detailScreen) SetSize(w, h int) { s.m.SetSize(w, h) }
 func (s *detailScreen) Title() string    { return "detail" }
 func (s *detailScreen) KeyHints() []key.Binding {
 	return []key.Binding{
-		core.Hint("i", "invoke"), core.Hint("l", "logs"),
+		core.Hint("i", "invoke"), core.Hint("l", "logs"), core.Hint("m", "metrics"),
 		core.Hint("E", "edit env"), core.Hint("M", "edit config"), core.Hint("P", "publish"),
 	}
 }
