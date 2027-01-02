@@ -127,7 +127,7 @@ func (m ContainerLogsModel) View() string {
 		return fmt.Sprintf("%s resolving log config for %s…", m.spinner.View(), m.container)
 	}
 	if m.err != "" {
-		return errStyle.Render("error: "+m.err) + "\n\n" + faint("esc back")
+		return errLine(m.err, m.width) + "\n\n" + faint("esc back")
 	}
 	if m.inner != nil {
 		return m.inner.View()

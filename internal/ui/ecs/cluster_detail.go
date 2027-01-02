@@ -129,7 +129,7 @@ func (m ClusterDescribeModel) View() string {
 	if m.loading {
 		body = fmt.Sprintf("%s describing %s…", m.spinner.View(), m.name)
 	} else if m.err != "" {
-		body = errStyle.Render("error: "+m.err) + "\n\n" + faint("press r to retry")
+		body = errLine(m.err, m.width) + "\n\n" + faint("press r to retry")
 	}
 	footer := faint("r refresh · esc back")
 	return title + "\n" + body + "\n" + footer

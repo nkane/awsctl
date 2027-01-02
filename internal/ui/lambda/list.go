@@ -173,7 +173,7 @@ func (m ListModel) View() string {
 		return fmt.Sprintf("%s loading lambdas…", m.spinner.View())
 	}
 	if m.err != "" {
-		return errStyle.Render("error: "+m.err) + "\n\n" + faint("press r to retry")
+		return errLine(m.err, m.width) + "\n\n" + faint("press r to retry")
 	}
 	if m.loaded && len(m.list.Items()) == 0 {
 		return faint("no Lambda functions found in this region.\npress r to refresh")
@@ -187,3 +187,14 @@ var (
 )
 
 func faint(s string) string { return faintSty.Render(s) }
+
+// errLine renders "error: msg" word-wrapped to width so long SDK errors stay
+// readable instead of being clipped by the body (#93). width <= 0 disables
+// wrapping.
+func errLine(msg string, width int) string {
+	st := errStyle
+	if width > 0 {
+		st = st.Width(width)
+	}
+	return st.Render("error: " + msg)
+}

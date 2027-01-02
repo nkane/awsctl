@@ -195,7 +195,7 @@ func (s *createTableScreen) View() string {
 	b.WriteString(hl(s.focus == 5, "[ create table ]") + "\n")
 
 	if s.errMsg != "" {
-		b.WriteString(errStyle.Render("error: "+s.errMsg) + "\n")
+		b.WriteString(errLine(s.errMsg, s.width) + "\n")
 	} else if s.status != "" {
 		b.WriteString(lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Render(s.status) + "\n")
 	}

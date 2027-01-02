@@ -268,7 +268,7 @@ func (m TaskDefRevisionsModel) View() string {
 		return fmt.Sprintf("%s loading revisions…", m.spinner.View())
 	}
 	if m.err != "" {
-		return errStyle.Render("error: "+m.err) + "\n\n" + faint("press r to retry")
+		return errLine(m.err, m.width) + "\n\n" + faint("press r to retry")
 	}
 	if m.loaded && len(m.list.Items()) == 0 {
 		return faint("no active revisions for this family.\npress r to refresh")
@@ -283,7 +283,7 @@ func (m TaskDefRevisionsModel) diffView() string {
 	case m.diffLoading:
 		return title + "\n" + fmt.Sprintf("%s computing diff…", m.spinner.View()) + "\n" + faint("esc back")
 	case m.diffErr != "":
-		return title + "\n" + errStyle.Render("error: "+m.diffErr) + "\n\n" + faint("esc back")
+		return title + "\n" + errLine(m.diffErr, m.width) + "\n\n" + faint("esc back")
 	default:
 		return title + "\n" + m.diffVP.View() + "\n" + faint("↑/↓ scroll · esc back")
 	}

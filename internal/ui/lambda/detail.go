@@ -277,7 +277,7 @@ func (m DetailModel) View() string {
 		return header + "\n\n  " + m.spinner.View() + " loading details…"
 	}
 	if m.err != "" {
-		return header + "\n\n  " + errStyle.Render("error: "+m.err)
+		return header + "\n\n" + lipgloss.NewStyle().PaddingLeft(2).Render(errLine(m.err, m.width-2))
 	}
 	if m.detail == nil {
 		return header + "\n\n  " + faint("no data")

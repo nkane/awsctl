@@ -298,7 +298,7 @@ func (m LogsModel) View() string {
 
 	body := m.vp.View()
 	if m.err != "" {
-		body = errStyle.Render("error: "+m.err) + "\n\n" + body
+		body = errLine(m.err, m.width) + "\n\n" + body
 	}
 
 	footer := faint("f follow · g/G top/bottom · r refresh · c clear · / filter · esc back")

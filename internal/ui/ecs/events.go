@@ -128,7 +128,7 @@ func (m ServiceEventsModel) View() string {
 	if m.loading && !m.loaded {
 		body = fmt.Sprintf("%s loading events…", m.spinner.View())
 	} else if m.err != "" {
-		body = errStyle.Render("error: "+m.err) + "\n\n" + faint("press r to retry")
+		body = errLine(m.err, m.width) + "\n\n" + faint("press r to retry")
 	} else if m.loaded && len(m.events) == 0 {
 		body = faint("no events for this service.")
 	}

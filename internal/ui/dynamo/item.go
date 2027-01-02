@@ -217,7 +217,7 @@ func (m ItemModel) View() string {
 	}
 	status := ""
 	if m.err != "" {
-		status = errStyle.Render("error: " + m.err)
+		status = errLine(m.err, m.width)
 	} else if m.flash != "" {
 		status = faint(m.flash)
 	}
