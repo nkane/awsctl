@@ -125,6 +125,7 @@ the current screen.
 | `enter` | Open the selected item |
 | `esc` | Back (closes overlays first) |
 | `?` | Help overlay |
+| `!` | Full text of the last error (the status bar truncates long ones) |
 | `q` / `ctrl+c` | Quit |
 
 **Lambda**
