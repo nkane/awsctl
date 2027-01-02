@@ -3,6 +3,8 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -10,14 +12,20 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/nkane/awsctl/internal/doctor"
 	"github.com/nkane/awsctl/internal/state"
 	"github.com/nkane/awsctl/internal/ui"
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "doctor" {
+		os.Exit(runDoctor(os.Args[2:]))
+	}
+
 	var (
 		profile  = flag.String("profile", os.Getenv("AWS_PROFILE"), "AWS profile name (defaults to AWS_PROFILE / default)")
 		region   = flag.String("region", os.Getenv("AWS_REGION"), "AWS region (defaults to AWS_REGION / profile config)")
@@ -81,6 +89,42 @@ func main() {
 		fmt.Fprintln(os.Stderr, "awsctl:", err)
 		os.Exit(1)
 	}
+}
+
+// runDoctor implements `awsctl doctor`: diagnose config, credentials,
+// endpoint, Docker and terminal, resolving profile/region exactly as the TUI
+// would. Returns the process exit code (1 if any check failed).
+func runDoctor(args []string) int {
+	fs := flag.NewFlagSet("doctor", flag.ContinueOnError)
+	profile := fs.String("profile", os.Getenv("AWS_PROFILE"), "AWS profile name")
+	region := fs.String("region", os.Getenv("AWS_REGION"), "AWS region")
+	stateArg := fs.String("state", state.DefaultPath(), "state file to read the last profile/region from")
+	timeout := fs.Duration("timeout", 10*time.Second, "timeout for each network check")
+	fs.Usage = func() {
+		_, _ = fmt.Fprintln(fs.Output(), "usage: awsctl doctor [--profile P] [--region R] [--timeout D]")
+		fs.PrintDefaults()
+	}
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
+		return 2
+	}
+	saved, err := state.Load(*stateArg)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "awsctl: ignoring saved state:", err)
+	}
+	p, r := state.Resolve(*profile, *region, saved)
+	results := doctor.Run(context.Background(), doctor.DefaultEnv(os.Getenv), doctor.Options{
+		Profile: p, Region: r, Timeout: *timeout,
+	})
+	// First line of the version block ("awsctl vX.Y.Z"), handy in bug reports.
+	fmt.Printf("%s\n\n", strings.SplitN(versionString(), "\n", 2)[0])
+	doctor.Print(os.Stdout, results)
+	if doctor.Failed(results) {
+		return 1
+	}
+	return 0
 }
 
 // newLogger writes structured logs to a file. The TUI takes over stdout/stderr,
