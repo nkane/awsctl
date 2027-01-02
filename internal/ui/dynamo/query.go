@@ -476,7 +476,7 @@ func (m QueryModel) View() string {
 		return title + "\n" + m.spinner.View() + " loading key schema…"
 	}
 	if len(m.indexes) == 0 {
-		return title + "\n" + errStyle.Render("error: "+m.err)
+		return title + "\n" + errLine(m.err, m.width)
 	}
 
 	idx := m.indexes[m.idxSel]
@@ -512,7 +512,7 @@ func (m QueryModel) View() string {
 
 	results := m.vp.View()
 	if m.err != "" {
-		results = errStyle.Render("error: " + m.err)
+		results = errLine(m.err, m.width)
 	} else if m.loading && m.totItems == 0 {
 		results = m.spinner.View() + " querying…"
 	} else if m.page == 0 {

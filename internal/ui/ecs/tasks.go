@@ -188,7 +188,7 @@ func (m TaskListModel) View() string {
 		return fmt.Sprintf("%s loading tasks…", m.spinner.View())
 	}
 	if m.err != "" {
-		return errStyle.Render("error: "+m.err) + "\n\n" + faint("press r to retry")
+		return errLine(m.err, m.width) + "\n\n" + faint("press r to retry")
 	}
 	if m.loaded && len(m.list.Items()) == 0 {
 		return faint("no tasks for this service.\npress r to refresh")

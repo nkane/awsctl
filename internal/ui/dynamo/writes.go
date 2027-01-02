@@ -255,7 +255,7 @@ func (s *editorScreen) View() string {
 	title := lipgloss.NewStyle().Bold(true).Render(s.header)
 	status := ""
 	if s.errMsg != "" {
-		status = errStyle.Render("error: " + s.errMsg)
+		status = errLine(s.errMsg, s.width)
 	} else if s.status != "" {
 		status = lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Render(s.status)
 	}

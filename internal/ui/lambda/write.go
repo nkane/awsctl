@@ -214,7 +214,7 @@ func (s *envEditScreen) Update(msg tea.Msg) (core.Screen, tea.Cmd) {
 func (s *envEditScreen) View() string {
 	header := titleStyle.Render("Edit env · "+s.name) + "  " +
 		faintSty.Render("(one KEY=VALUE per line · ctrl+s save · esc cancel)")
-	return header + "\n\n" + s.ta.View() + "\n\n" + writeFooter(s.status, s.err)
+	return header + "\n\n" + s.ta.View() + "\n\n" + writeFooter(s.status, s.err, s.width)
 }
 
 func (s *envEditScreen) Title() string { return "edit env" }
@@ -316,7 +316,7 @@ func (s *configEditScreen) View() string {
 		faintSty.Render("(tab switch · ctrl+s save · esc cancel)")
 	body := keyStyle.Render("Memory (MB)") + "\n" + s.mem.View() + "\n\n" +
 		keyStyle.Render("Timeout (s)") + "\n" + s.timeout.View()
-	return header + "\n\n" + body + "\n\n" + writeFooter(s.status, s.err)
+	return header + "\n\n" + body + "\n\n" + writeFooter(s.status, s.err, s.width)
 }
 
 func (s *configEditScreen) Title() string { return "edit config" }
@@ -418,7 +418,7 @@ func (s *publishScreen) View() string {
 		faintSty.Render("(tab switch · ctrl+s publish · esc cancel)")
 	body := keyStyle.Render("Description") + "\n" + s.desc.View() + "\n\n" +
 		keyStyle.Render("Alias") + "\n" + s.alias.View()
-	return header + "\n\n" + body + "\n\n" + writeFooter(s.status, s.err)
+	return header + "\n\n" + body + "\n\n" + writeFooter(s.status, s.err, s.width)
 }
 
 func (s *publishScreen) Title() string { return "publish" }
@@ -436,9 +436,9 @@ func (s *publishScreen) CapturesInput() bool { return true }
 
 var okStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Bold(true)
 
-func writeFooter(status, errMsg string) string {
+func writeFooter(status, errMsg string, width int) string {
 	if errMsg != "" {
-		return errStyle.Render("error: " + errMsg)
+		return errLine(errMsg, width)
 	}
 	if status != "" {
 		return okStyle.Render(status)

@@ -179,7 +179,7 @@ func (m InvokeModel) View() string {
 	if m.running {
 		respBody = fmt.Sprintf("%s invoking…", m.spinner.View())
 	} else if m.err != "" {
-		respBody = errStyle.Render("error: "+m.err) + "\n\n" + m.resp.View()
+		respBody = errLine(m.err, m.width) + "\n\n" + m.resp.View()
 	} else if m.lastResult == nil {
 		respBody = faint("press ctrl+r to invoke")
 	}

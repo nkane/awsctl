@@ -294,7 +294,7 @@ func (m ScanModel) View() string {
 	title := titleSty.Render("scan: " + m.table)
 	body := m.vp.View()
 	if m.err != "" {
-		body = errStyle.Render("error: "+m.err) + "\n\n" + faint("press r to retry")
+		body = errLine(m.err, m.width) + "\n\n" + faint("press r to retry")
 	} else if m.loading && m.totItems == 0 {
 		body = fmt.Sprintf("%s scanning %s…", m.spinner.View(), m.table)
 	}
