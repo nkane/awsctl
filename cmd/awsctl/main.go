@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -17,11 +18,12 @@ import (
 
 func main() {
 	var (
-		profile = flag.String("profile", os.Getenv("AWS_PROFILE"), "AWS profile name (defaults to AWS_PROFILE / default)")
-		region  = flag.String("region", os.Getenv("AWS_REGION"), "AWS region (defaults to AWS_REGION / profile config)")
-		unsafe  = flag.Bool("unsafe", false, "enable write/destructive operations (gated behind confirm modals)")
-		logPath = flag.String("log", defaultLogPath(), "path to log file (TUI cannot use stdout)")
-		version = flag.Bool("version", false, "print version and exit")
+		profile  = flag.String("profile", os.Getenv("AWS_PROFILE"), "AWS profile name (defaults to AWS_PROFILE / default)")
+		region   = flag.String("region", os.Getenv("AWS_REGION"), "AWS region (defaults to AWS_REGION / profile config)")
+		unsafe   = flag.Bool("unsafe", false, "enable write/destructive operations (gated behind confirm modals)")
+		logPath  = flag.String("log", defaultLogPath(), "path to log file (TUI cannot use stdout)")
+		logLevel = flag.String("log-level", "info", "log level: debug, info, warn or error")
+		version  = flag.Bool("version", false, "print version and exit")
 	)
 	flag.Parse()
 
@@ -30,7 +32,13 @@ func main() {
 		return
 	}
 
-	logger, closer, err := newLogger(*logPath)
+	level, err := parseLogLevel(*logLevel)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "awsctl:", err)
+		os.Exit(2)
+	}
+
+	logger, closer, err := newLogger(*logPath, level)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "awsctl: setup logger:", err)
 		os.Exit(1)
@@ -65,7 +73,7 @@ func main() {
 
 // newLogger writes structured logs to a file. The TUI takes over stdout/stderr,
 // so a file sink is the only sane default.
-func newLogger(path string) (*slog.Logger, func(), error) {
+func newLogger(path string, level slog.Level) (*slog.Logger, func(), error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, nil, err
 	}
@@ -73,8 +81,24 @@ func newLogger(path string) (*slog.Logger, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	h := slog.NewJSONHandler(f, &slog.HandlerOptions{Level: slog.LevelInfo})
+	h := slog.NewJSONHandler(f, &slog.HandlerOptions{Level: level})
 	return slog.New(h), func() { _ = f.Close() }, nil
+}
+
+// parseLogLevel maps a --log-level value to an slog.Level. Matching is
+// case-insensitive; "warning" is accepted as an alias for "warn".
+func parseLogLevel(s string) (slog.Level, error) {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "debug":
+		return slog.LevelDebug, nil
+	case "", "info":
+		return slog.LevelInfo, nil
+	case "warn", "warning":
+		return slog.LevelWarn, nil
+	case "error":
+		return slog.LevelError, nil
+	}
+	return 0, fmt.Errorf("invalid --log-level %q (want debug, info, warn or error)", s)
 }
 
 func defaultLogPath() string {
